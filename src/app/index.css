@@ -1,0 +1,839 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Instrument Sans is served from this app, not Google Fonts. That keeps the
+   first paint private and avoids a cross-origin font request in the checks. */
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("/fonts/instrument-sans.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+/* IBM Plex Sans Arabic is self-hosted for private, offline-safe rendering. */
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  src: url("/fonts/ibm-plex-arabic/ibm-plex-arabic-400-arabic.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011,
+    U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  src: url("/fonts/ibm-plex-arabic/ibm-plex-arabic-400-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  src: url("/fonts/ibm-plex-arabic/ibm-plex-arabic-500-arabic.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011,
+    U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  src: url("/fonts/ibm-plex-arabic/ibm-plex-arabic-500-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  src: url("/fonts/ibm-plex-arabic/ibm-plex-arabic-600-arabic.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011,
+    U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  src: url("/fonts/ibm-plex-arabic/ibm-plex-arabic-600-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  src: url("/fonts/ibm-plex-arabic/ibm-plex-arabic-700-arabic.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011,
+    U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  src: url("/fonts/ibm-plex-arabic/ibm-plex-arabic-700-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+/* ---------------------------------------------------------------------------
+   Workspace design tokens
+   Every colour is a CSS variable holding space-separated RGB channels. The
+   light block is the reference and .dark is a complete second set. Components
+   use roles only; no component owns a colour.
+--------------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+
+  /* Page and surfaces */
+  --background: 243 245 249;
+  --surface: 255 255 255;
+  --surface-raised: 255 255 255;
+  --surface-sunken: 246 248 252;
+  --surface-track: 246 248 252;
+  --surface-muted: 246 248 252;
+  --hover: 246 248 252;
+
+  /* Lines and text */
+  --line: 228 232 240;
+  --line-soft: 238 241 247;
+  --line-strong: 126 142 164;
+  --text: 15 23 42;
+  --text-secondary: 51 65 85;
+  --muted: 80 96 120;
+
+  /* Actions */
+  --on-primary: 255 255 255;
+  --on-ink: 255 255 255;
+  --primary: 36 87 245;
+  --primary-hover: 29 73 214;
+  --primary-solid: 36 87 245;
+  --primary-soft: 238 242 255;
+  --primary-tint: 227 233 255;
+  --link: 29 78 216;
+
+  /* Sidebar, always navy */
+  --side: 14 27 52;
+  --side-ink: 168 181 207;
+
+  /* Chrome */
+  --focus-ring: 36 87 245;
+  --overlay: 7 17 31;
+  --overlay-alpha: 0.55;
+  --glass: 255 255 255;
+  --highlight: 255 255 255;
+  --shimmer-alpha: 0.75;
+  --selection: 36 87 245;
+  --selection-alpha: 0.22;
+  --scrollbar-thumb: 203 213 225;
+  --scrollbar-thumb-hover: 148 163 184;
+  --caret: 36 87 245;
+  --camera-box: 34 197 94;
+  --chart-tooltip-bg: 15 23 42;
+  --chart-tooltip-text: 255 255 255;
+  --chart-tooltip-border: 15 23 42;
+  --chart-accent: 15 122 86;
+  --mask: 0 0 0;
+  --toast-bg: 15 23 42;
+  --toast-text: 255 255 255;
+
+  /* Status, always ink on tint */
+  --success: 15 122 86;
+  --success-soft: 223 244 234;
+  --success-strong: 15 122 86;
+  --warning: 150 90 0;
+  --warning-soft: 252 239 210;
+  --danger: 180 35 53;
+  --danger-soft: 252 228 231;
+  --danger-soft-hover: 249 213 218;
+  --info: 36 87 245;
+  --info-soft: 238 242 255;
+  --violet: 109 40 217;
+  --violet-soft: 240 234 255;
+  --neutral: 95 111 134;
+  --neutral-soft: 246 248 252;
+
+  /* Extras */
+  --alert-dot: 239 68 88;
+  --avatar-bg: 217 227 255;
+  --avatar-ink: 22 48 111;
+  --pay-gradient: linear-gradient(135deg, #12274f, #1b3f8a 62%, #2457f5);
+  --pay-glow: rgba(150, 185, 255, 0.45);
+
+  /* Brand palette aliases, re-derived from the roles above */
+  --ink: 7 17 31;
+  --ink-2: 14 27 46;
+  --ink-3: 22 40 66;
+
+  /* Buttons that sit on the always-dark hero banner */
+  --hero-button: 255 255 255;
+  --hero-button-hover: 238 242 255;
+  --hero-button-text: 36 87 245;
+
+  /* Gradients */
+  --brand-gradient: linear-gradient(180deg, #2f63ff 0%, #2457f5 100%);
+  --ink-gradient: linear-gradient(160deg, #0e1b34 0%, #08111f 60%);
+  --hero-gradient: linear-gradient(120deg, #12274f 0%, #1b3f8a 55%, #2457f5 100%);
+  --lime-gradient: linear-gradient(180deg, #4cd19b 0%, #0f7a56 100%);
+  --summary-gradient: conic-gradient(
+    from 0deg,
+    #2457f5 0%,
+    #0f7a56 35%,
+    #2457f5 70%,
+    #0f7a56 100%
+  );
+  --calendar-stripes: repeating-linear-gradient(
+    135deg,
+    rgb(var(--background)),
+    rgb(var(--background)) 4px,
+    rgb(var(--surface-muted)) 4px,
+    rgb(var(--surface-muted)) 8px
+  );
+  --auth-grid: linear-gradient(
+      to right,
+      rgb(var(--on-ink) / 0.045) 1px,
+      transparent 1px
+    ),
+    linear-gradient(to bottom, rgb(var(--on-ink) / 0.045) 1px, transparent 1px);
+  --auth-mask: radial-gradient(
+    circle at 40% 40%,
+    rgb(var(--mask)) 0%,
+    transparent 72%
+  );
+
+
+  /* Type */
+  --font: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Shape */
+  --r-card: 14px;
+  --r-control: 10px;
+  --r-small: 8px;
+  --r-pill: 99px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: 10 17 32;
+  --surface: 17 26 45;
+  --surface-raised: 22 33 58;
+  --surface-sunken: 13 23 40;
+  --surface-track: 13 23 40;
+  --surface-muted: 22 33 58;
+  --hover: 22 33 58;
+
+  --line: 33 46 71;
+  --line-soft: 28 41 65;
+  --line-strong: 82 106 142;
+  --text: 232 237 247;
+  --text-secondary: 168 181 207;
+  --muted: 141 155 181;
+
+  --on-primary: 6 16 46;
+  --on-ink: 255 255 255;
+  --primary: 91 132 255;
+  --primary-hover: 124 156 255;
+  --primary-solid: 91 132 255;
+  --primary-soft: 23 33 59;
+  --primary-tint: 27 42 75;
+  --link: 150 184 255;
+
+  --side: 8 17 31;
+  --side-ink: 141 155 181;
+
+  --focus-ring: 91 132 255;
+  --overlay: 2 6 14;
+  --overlay-alpha: 0.68;
+  --glass: 10 17 32;
+  --highlight: 255 255 255;
+  --shimmer-alpha: 0.06;
+  --selection: 91 132 255;
+  --selection-alpha: 0.3;
+  --scrollbar-thumb: 52 74 108;
+  --scrollbar-thumb-hover: 74 100 138;
+  --caret: 91 132 255;
+  --camera-box: 74 222 128;
+  --chart-tooltip-bg: 22 33 58;
+  --chart-tooltip-text: 232 237 247;
+  --chart-tooltip-border: 28 41 65;
+  --chart-accent: 76 209 155;
+  --mask: 0 0 0;
+  --toast-bg: 232 237 247;
+  --toast-text: 15 23 42;
+
+  --success: 76 209 155;
+  --success-soft: 25 52 60;
+  --success-strong: 76 209 155;
+  --warning: 242 184 75;
+  --warning-soft: 49 48 49;
+  --danger: 255 133 147;
+  --danger-soft: 50 41 59;
+  --danger-soft-hover: 62 47 66;
+  --info: 143 176 255;
+  --info-soft: 23 33 59;
+  --violet: 185 163 255;
+  --violet-soft: 37 38 81;
+  --neutral: 168 181 207;
+  --neutral-soft: 22 33 58;
+
+  --alert-dot: 239 68 88;
+  --avatar-bg: 217 227 255;
+  --avatar-ink: 22 48 111;
+  --pay-gradient: linear-gradient(135deg, #12274f, #1b3f8a 62%, #2457f5);
+  --pay-glow: rgba(150, 185, 255, 0.45);
+
+  --ink: 7 14 26;
+  --ink-2: 19 34 56;
+  --ink-3: 30 47 72;
+
+  --hero-button: 255 255 255;
+  --hero-button-hover: 238 242 255;
+  --hero-button-text: 36 87 245;
+
+  --brand-gradient: linear-gradient(180deg, #6c92ff 0%, #5b84ff 100%);
+  --ink-gradient: linear-gradient(160deg, #0e1b34 0%, #08111f 60%);
+  --hero-gradient: linear-gradient(120deg, #12274f 0%, #1b3f8a 55%, #2457f5 100%);
+  --lime-gradient: linear-gradient(180deg, #4cd19b 0%, #0f7a56 100%);
+  --summary-gradient: conic-gradient(
+    from 0deg,
+    #5b84ff 0%,
+    #4cd19b 35%,
+    #5b84ff 70%,
+    #4cd19b 100%
+  );
+  --calendar-stripes: repeating-linear-gradient(
+    135deg,
+    rgb(var(--background)),
+    rgb(var(--background)) 4px,
+    rgb(var(--surface-muted)) 4px,
+    rgb(var(--surface-muted)) 8px
+  );
+  --auth-grid: linear-gradient(
+      to right,
+      rgb(var(--on-ink) / 0.045) 1px,
+      transparent 1px
+    ),
+    linear-gradient(to bottom, rgb(var(--on-ink) / 0.045) 1px, transparent 1px);
+  --auth-mask: radial-gradient(
+    circle at 40% 40%,
+    rgb(var(--mask)) 0%,
+    transparent 72%
+  );
+
+
+  --font: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r-card: 14px;
+  --r-control: 10px;
+  --r-small: 8px;
+  --r-pill: 99px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-padding-top: 4.5rem;
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    scrollbar-gutter: stable;
+    accent-color: rgb(var(--primary));
+    font-family: var(--font);
+  }
+
+  body {
+    @apply bg-background text-text antialiased;
+    font-family: var(--font);
+    font-size: 14.5px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: rgb(var(--primary) / 0.12);
+    caret-color: rgb(var(--caret));
+  }
+
+  /* iOS zooms a focused field below 16px, which breaks the phone layout and
+     makes a landscape form jump. Keep typed controls at 16px on touch-sized
+     screens; the body copy stays at its compact desktop size. */
+  @media (max-width: 1023px) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+
+  p:not([data-money]),
+  dd:not([data-money]),
+  td:not([data-money]),
+  li:not([data-money]),
+  code,
+  pre {
+    overflow-wrap: anywhere;
+  }
+
+  /* An amount and its ISO code are one token. Breaking anywhere (as the rule
+     above allows for prose) split "PKR" into "PK" + "R" inside the narrow
+     KPI cards, so money opts out and stays on a single line. */
+  [data-money] {
+    overflow-wrap: normal;
+    word-break: keep-all;
+    white-space: nowrap;
+    unicode-bidi: isolate;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  [role="button"],
+  [role="tab"] {
+    touch-action: manipulation;
+  }
+
+  a {
+    text-decoration: none;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  table,
+  [data-numeric] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  svg.lucide {
+    stroke-width: 1.7;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: rgb(var(--muted));
+    opacity: 1;
+  }
+
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill,
+  textarea:-webkit-autofill:hover,
+  textarea:-webkit-autofill:focus,
+  select:-webkit-autofill,
+  select:-webkit-autofill:hover,
+  select:-webkit-autofill:focus {
+    -webkit-text-fill-color: rgb(var(--text));
+    -webkit-text-fill-color: rgb(var(--text));
+    caret-color: rgb(var(--caret));
+    transition: background-color 9999s ease-out 0s;
+  }
+
+  ::selection {
+    background-color: rgb(var(--selection) / var(--selection-alpha));
+    color: rgb(var(--text));
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--primary));
+    outline-offset: 2px;
+    border-radius: var(--r-small);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--scrollbar-thumb)) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: rgb(var(--scrollbar-thumb));
+    border-radius: var(--r-pill);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(var(--scrollbar-thumb-hover));
+  }
+
+  :root [hidden] {
+    display: none;
+  }
+
+  @media (max-width: 767px) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+
+  @media (hover: none) {
+    [class*="hover:-translate-y-"]:hover,
+    [class*="hover:brightness"]:hover {
+      transform: none;
+      filter: none;
+    }
+  }
+}
+
+@layer components {
+  .overlay-backdrop {
+    background-color: rgb(var(--overlay) / var(--overlay-alpha));
+    backdrop-filter: blur(6px);
+  }
+
+  .skeleton {
+    @apply relative overflow-hidden rounded-small bg-line-soft;
+    color: transparent;
+    opacity: 0;
+    animation: skeleton-reveal 0s 150ms forwards;
+  }
+
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background-image: linear-gradient(
+      90deg,
+      transparent,
+      rgb(var(--highlight) / var(--shimmer-alpha)),
+      transparent
+    );
+    animation: shimmer 1.4s linear infinite;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scroll-row {
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .scroll-row > * {
+    scroll-snap-align: start;
+    flex: none;
+  }
+}
+
+@layer utilities {
+  .h-dvh {
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  .min-h-dvh {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .max-h-dvh {
+    max-height: 100vh;
+    max-height: 100dvh;
+  }
+
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes typing-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes step-forward-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes step-back-in {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes greeting-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes drawer-right-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes skeleton-reveal {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes check-draw {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-overlay-in {
+  animation: overlay-in 150ms var(--ease);
+}
+
+.animate-message-in {
+  animation: message-in 160ms var(--ease);
+}
+
+.typing-dot {
+  animation: typing-dot 900ms var(--ease) infinite;
+}
+
+.animate-drawer-right {
+  animation: drawer-right-in 220ms var(--ease) both;
+}
+
+.animate-modal-in {
+  animation: modal-in 200ms var(--ease) both;
+}
+
+.animate-sheet-in {
+  animation: sheet-in 220ms var(--ease) both;
+}
+
+.animate-pop-in {
+  animation: pop-in 160ms var(--ease) both;
+}
+
+.animate-step-forward {
+  animation: step-forward-in 220ms var(--ease) both;
+}
+
+.animate-step-back {
+  animation: step-back-in 220ms var(--ease) both;
+}
+
+.check-draw {
+  stroke-dasharray: 32;
+  animation: check-draw 700ms var(--ease) forwards;
+}
+
+html.theme-switching,
+html.theme-switching body,
+html.theme-switching body *,
+html.theme-switching body *::before,
+html.theme-switching body *::after {
+  transition-property: background-color, border-color, color, fill, stroke;
+  transition-duration: 220ms;
+  transition-timing-function: var(--ease);
+}
+
+/* View Transitions run the crossfade on the snapshot, not on every element. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+  animation-timing-function: var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  :root *,
+  :root *::before,
+  :root *::after {
+    animation-duration: 0.01ms;
+    animation-delay: 0ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    transition-delay: 0ms;
+    scroll-behavior: auto;
+  }
+
+  .skeleton {
+    opacity: 1;
+    animation: none;
+  }
+}
+
+/* Arabic uses its own face and a comfortable line height. Letter spacing is
+   removed because connected Arabic script must not be tracked. */
+html[lang="ar"] body,
+html[lang="ar"] input,
+html[lang="ar"] select,
+html[lang="ar"] textarea,
+html[lang="ar"] button {
+  font-family: "IBM Plex Sans Arabic", "Instrument Sans", system-ui, sans-serif;
+}
+
+html[lang="ar"] {
+  --font: "IBM Plex Sans Arabic", "Instrument Sans", system-ui, sans-serif;
+}
+
+html[lang="ar"] body,
+html[lang="ar"] .font-sans {
+  font-family: var(--font);
+  line-height: 1.7;
+}
+
+html[lang="ar"] .font-display {
+  font-family: "IBM Plex Sans Arabic", "Instrument Sans", system-ui, sans-serif;
+}
+
+html[lang="ar"] h1,
+html[lang="ar"] h2,
+html[lang="ar"] h3,
+html[lang="ar"] .tracking-tight,
+html[lang="ar"] [class*="tracking-["] {
+  letter-spacing: 0;
+}
+
+/* Directional icons mirror, but logos, clocks, checks and media controls never do. */
+html[dir="rtl"] .rtl-mirror {
+  transform: scaleX(-1);
+}
+
+/* The supplied HCM mark keeps its fixed brand colours on every theme. */
+.logo-tile {
+  fill: #2563eb;
+}
+
+.logo-glyph {
+  fill: #fff;
+}
+
+.logo-theme {
+  color: #0b1b3f;
+}
+
+.dark .logo-theme {
+  color: rgb(var(--text));
+}
+
+@media print {
+  :root,
+  :root.dark {
+    color-scheme: light;
+  }
+
+  body {
+    background: rgb(var(--background));
+    color: rgb(var(--text));
+  }
+
+  :root [data-theme-toggle] {
+    display: none;
+  }
+}

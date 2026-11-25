@@ -1,0 +1,251 @@
+{
+  "mainPath": "D:/Projects/WORK/PROJECT/Hackathon-Final-main",
+  "mainCommit": "50d1edcf09b731d7ec991b3ae39dd914c2d9c393",
+  "syncedAt": "2026-11-25T18:06:15.332Z",
+  "fileCount": 277,
+  "hash": "a29aedcc029aecd75c326be2a4ea3b545080b3dbbfa6aa38007804caf9e745ff",
+  "apiExports": {
+    "ai.api.js": [
+      "chatWithAssistant",
+      "dashboardSummary",
+      "deleteConversation",
+      "getAiStatus",
+      "getConversation",
+      "listConversations",
+      "smartLeave"
+    ],
+    "announcements.api.js": [
+      "createAnnouncement",
+      "deleteAnnouncement",
+      "listAnnouncements"
+    ],
+    "attendance.api.js": [
+      "checkIn",
+      "checkOut",
+      "createCorrection",
+      "decideCorrection",
+      "enrollFace",
+      "getBoard",
+      "getEmployeeFaceStatus",
+      "getEmployeeMonth",
+      "getFaceStatus",
+      "getMyMonth",
+      "getToday",
+      "listCorrections",
+      "removeEmployeeFace",
+      "removeMyFace",
+      "reviewAttendance"
+    ],
+    "audit.api.js": [
+      "listAuditLogs"
+    ],
+    "auth.api.js": [
+      "acceptInvitation",
+      "acceptPrivacy",
+      "changePassword",
+      "disableTwoFactor",
+      "enableTwoFactor",
+      "forgotPassword",
+      "getCompany",
+      "getInvitation",
+      "getMe",
+      "getSessions",
+      "login",
+      "logout",
+      "logoutAll",
+      "refresh",
+      "resetPassword",
+      "revokeSession",
+      "setupTwoFactor",
+      "verifyOtp",
+      "verifyTwoFactor"
+    ],
+    "dashboard.api.js": [
+      "getAdminDashboard",
+      "getHrDashboard",
+      "getMyDashboard"
+    ],
+    "employeePrivacy.api.js": [
+      "eraseEmployee",
+      "exportEmployeeData"
+    ],
+    "employees.api.js": [
+      "createExportLink",
+      "downloadImportTemplate",
+      "exportEmployees",
+      "getEmployeeOverview",
+      "importEmployees",
+      "listEmployees",
+      "registerEmployee",
+      "updateEmployee",
+      "updateEmployeeSalary"
+    ],
+    "leave.api.js": [
+      "applyLeave",
+      "cancelLeave",
+      "decideLeave",
+      "downloadLeaveAttachment",
+      "getLeaveBalance",
+      "getLeaveCalendar",
+      "getLeaveRolloverPreview",
+      "listLeaveRequests",
+      "previewLeave",
+      "runLeaveRollover"
+    ],
+    "legal.api.js": [
+      "getCompanyData",
+      "getLegalPage",
+      "getPlatformLegalPages",
+      "publishPlatformLegalPage",
+      "saveHostingRegion",
+      "savePlatformLegalPage"
+    ],
+    "meetingRequests.api.js": [
+      "acceptMeetingRequest",
+      "cancelMeetingRequest",
+      "createMeetingRequest",
+      "declineMeetingRequest",
+      "listMeetingRequests"
+    ],
+    "meetings.api.js": [
+      "cancelMeeting",
+      "createMeeting",
+      "downloadMeetingCalendar",
+      "endMeeting",
+      "getMeeting",
+      "getMeetingSummary",
+      "joinMeeting",
+      "leaveMeeting",
+      "listMeetingInvitees",
+      "listMeetings",
+      "previewMeetingAudience",
+      "rsvpMeeting",
+      "updateMeeting"
+    ],
+    "notifications.api.js": [
+      "getUnreadCount",
+      "listNotifications",
+      "markAllNotificationsRead",
+      "markNotificationRead"
+    ],
+    "organization.api.js": [
+      "createDepartment",
+      "createDesignation",
+      "createHoliday",
+      "createHolidayCalendar",
+      "createLeaveType",
+      "createWorkSchedule",
+      "deleteDepartment",
+      "deleteDesignation",
+      "deleteHoliday",
+      "deleteHolidayCalendar",
+      "deleteLeaveType",
+      "deleteWorkSchedule",
+      "downloadHolidayTemplate",
+      "importHolidays",
+      "listDepartments",
+      "listDesignations",
+      "listHolidayCalendars",
+      "listHolidays",
+      "listLeaveTypes",
+      "listWorkSchedules",
+      "updateDepartment",
+      "updateDesignation",
+      "updateHoliday",
+      "updateHolidayCalendar",
+      "updateLeaveType",
+      "updateWorkSchedule"
+    ],
+    "payroll.api.js": [
+      "applyPayrollPreset",
+      "approvePayrollRun",
+      "confirmPayrollRules",
+      "createPayrollRun",
+      "downloadPayrollRegister",
+      "finalizePayrollRun",
+      "getPayrollRules",
+      "getPayrollRun",
+      "importPayrollRules",
+      "listMyPayslips",
+      "listPayrollRuns",
+      "previewPayrollPayslip",
+      "replacePayrollRules",
+      "updatePayrollRuleSettings"
+    ],
+    "payslips.api.js": [
+      "createPayslipDownloadLink",
+      "downloadPayslipPdf"
+    ],
+    "platform.api.js": [
+      "exportAiUsage",
+      "getAiUsage",
+      "getPlatformAiSettings",
+      "getPlatformOverview",
+      "getUnreadCount",
+      "listNotifications",
+      "markAllNotificationsRead",
+      "markNotificationRead",
+      "removeProviderKey",
+      "resetPlatformTwoFactor",
+      "saveProviderKey",
+      "testAiConnection",
+      "updatePlatformAiSettings"
+    ],
+    "platformReports.api.js": [
+      "deletePlatformReport",
+      "exportPlatformReports",
+      "getPlatformReport",
+      "getPlatformReportScreenshot",
+      "getPlatformReportSummary",
+      "listPlatformReports",
+      "replyToPlatformReport",
+      "updatePlatformReport"
+    ],
+    "profile.api.js": [
+      "exportMyData",
+      "getEmployeeProfile",
+      "updateMyProfile"
+    ],
+    "reports.api.js": [
+      "createReport",
+      "getMyReport",
+      "getMyReportUnreadCount",
+      "listMyReports",
+      "markMyReportSeen",
+      "replyToMyReport"
+    ],
+    "settings.api.js": [
+      "getDataHosting",
+      "getSettings",
+      "previewRetention",
+      "runRetention",
+      "updateSettings"
+    ],
+    "setup.api.js": [
+      "completeSetup",
+      "getPublicBranding",
+      "getSetupStatus"
+    ],
+    "support.api.js": [
+      "getPlatformSupport",
+      "getSupport",
+      "updatePlatformSupport"
+    ],
+    "users.api.js": [
+      "createHrUser",
+      "listUsers",
+      "resetUserPassword",
+      "resetUserTwoFactor",
+      "setUserActive"
+    ]
+  },
+  "mockExports": [
+    "demoAdapter",
+    "demoHasRoute",
+    "demoNotSupportedCode",
+    "demoRouteCount",
+    "forbidden",
+    "handleDemoRequest",
+    "unauthorized"
+  ]
+}

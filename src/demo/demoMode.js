@@ -1,0 +1,130 @@
+// This repository is the demo, so the switch is always on. MAIN keeps its own
+// build-time flag; nothing here reads an environment variable.
+export const DEMO_MODE = true;
+
+// The demo can show one of two invented companies. Only a URL parameter
+// (?region=west or ?region=gulf) chooses the profile; the choice is remembered
+// for this browser session and the West profile is the default.
+export const DEMO_REGIONS = [
+  { id: "west", label: "West (London)" },
+  { id: "gulf", label: "Gulf (Dubai)" },
+];
+
+export const DEMO_DEFAULT_REGION = "west";
+// Every key this demo writes is prefixed, so it can never collide with the
+// real app's storage in the same browser.
+export const DEMO_REGION_KEY = "demo:region";
+export const DEMO_BANNER_KEY = "demo:banner";
+export const DEMO_HINT_KEY = "demo:hint";
+
+// Each profile has its own fictional domain so the two sets of people never
+// share an address.
+export const DEMO_REGION_DOMAINS = {
+  west: "aldgate-finch.demo",
+  gulf: "cedar-dune.demo",
+};
+
+// The browser tab and page titles name the demo company before sign-in, when
+// the signed-in session does not carry one yet.
+export const DEMO_REGION_COMPANIES = {
+  west: "Aldgate & Finch",
+  gulf: "Cedar & Dune Consulting",
+};
+
+export const isDemoRegion = (value) =>
+  DEMO_REGIONS.some((item) => item.id === value);
+
+export const demoRegionFor = (value) =>
+  DEMO_REGIONS.find((item) => item.id === value) ?? DEMO_REGIONS[0];
+
+// A session store suits the demo: the choice survives a reload and a shared
+// deep link, and it is gone when the browser session ends.
+const browserStorage = () => {
+  try {
+    return typeof window !== "undefined" ? window.sessionStorage : null;
+  } catch {
+    return null;
+  }
+};
+
+const browserSearch = () => {
+  if (typeof window === "undefined") return "";
+  try {
+    return window.location.search;
+  } catch {
+    return "";
+  }
+};
+
+// Pure helpers, so tests can exercise the URL rules without a browser.
+export const regionFromSearch = (search) => {
+  try {
+    const value = new URLSearchParams(String(search || "")).get("region") ?? "";
+    return isDemoRegion(value) ? value : "";
+  } catch {
+    return "";
+  }
+};
+
+export const regionFromUrl = () => regionFromSearch(browserSearch());
+
+// Tests pass their own storage and search; the browser reads sessionStorage.
+export const readDemoRegion = (storage = browserStorage(), search) => {
+  const fromUrl = regionFromSearch(search === undefined ? browserSearch() : search);
+  if (fromUrl) {
+    try {
+      storage?.setItem(DEMO_REGION_KEY, fromUrl);
+    } catch {
+      // A blocked storage still lets this page use the URL's region.
+    }
+    return fromUrl;
+  }
+  let stored = "";
+  try {
+    stored = storage?.getItem(DEMO_REGION_KEY) ?? "";
+  } catch {
+    stored = "";
+  }
+  return isDemoRegion(stored) ? stored : DEMO_DEFAULT_REGION;
+};
+
+export const rememberDemoRegion = (region, storage = browserStorage()) => {
+  if (!isDemoRegion(region)) return DEMO_DEFAULT_REGION;
+  try {
+    storage?.setItem(DEMO_REGION_KEY, region);
+  } catch {
+    // The choice still applies to this page load.
+  }
+  return region;
+};
+
+// The current page with ?region=… so the choice is shareable and survives a
+// reload of a deep link.
+export const demoRegionUrlFor = (pathname, region) => {
+  const path = pathname && pathname.startsWith("/") ? pathname : "/";
+  const params = new URLSearchParams();
+  params.set("region", isDemoRegion(region) ? region : DEMO_DEFAULT_REGION);
+  return `${path}?${params.toString()}`;
+};
+
+export const demoRegionUrl = (region) => {
+  if (typeof window === "undefined") return demoRegionUrlFor("/", region);
+  return demoRegionUrlFor(window.location.pathname, region);
+};
+
+// The demo answer addresses. They are only used by the demo sign-in buttons and
+// the mock's user table; no password exists for any of them.
+export const demoRoleEmails = (region = readDemoRegion()) => {
+  const domain =
+    DEMO_REGION_DOMAINS[isDemoRegion(region) ? region : DEMO_DEFAULT_REGION];
+  return {
+    admin: `admin@${domain}`,
+    hr: `hr@${domain}`,
+    employee: `employee@${domain}`,
+    superadmin: `vendor@${domain}`,
+  };
+};
+
+export const DEMO_STORAGE_KEY = "demo:hcm.v1";
+export const DEMO_SESSION_KEY = "demo:session";
+export const DEMO_SCHEMA_VERSION = 2;

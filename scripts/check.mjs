@@ -1,0 +1,246 @@
+// The demo gates. `npm run check` runs all four and exits non-zero on failure.
+//
+//   1. parity   the mock still exports exactly what SYNC.json recorded
+//   2. bundle   the built bundle has no API base URL, secret, e-mail or real name
+//   3. browser  every screen works for each role and region with all external
+//               requests blocked
+//   4. tests    the demo's own test suite
+import { spawnSync } from "node:child_process";
+import { createServer } from "node:http";
+import { readFile, readdir, stat } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { extname, join, resolve } from "node:path";
+
+const root = resolve(import.meta.dirname, "..");
+const failures = [];
+
+const record = (ok, label, detail = "") => {
+  console.log(`${ok ? "PASS" : "FAIL"}  ${label}${detail ? ` - ${detail}` : ""}`);
+  if (!ok) failures.push(`${label}${detail ? `: ${detail}` : ""}`);
+};
+
+const runNode = (args, label) => {
+  const result = spawnSync(process.execPath, args, {
+    cwd: root,
+    encoding: "utf8",
+    stdio: "pipe",
+  });
+  const output = `${result.stdout ?? ""}${result.stderr ?? ""}`.replace(/\0/g, "");
+  record(
+    result.status === 0,
+    label,
+    result.status === 0 ? "" : (output.trim().slice(-700) || `exit ${result.status}`)
+  );
+  if (result.status !== 0) console.log(output.replace(/\0/g, "").slice(-2500));
+};
+
+/* ---------------------------------------------------------------- 1. parity */
+const sync = JSON.parse(await readFile(resolve(root, "SYNC.json"), "utf8"));
+const mock = await import("../src/demo/mockApi.js");
+const mockExports = Object.keys(mock)
+  .filter((key) => key !== "default")
+  .sort();
+record(
+  JSON.stringify(mockExports) === JSON.stringify([...sync.mockExports].sort()),
+  "mock API exports match SYNC.json",
+  mockExports.join(",")
+);
+
+const apiModules = Object.keys(sync.apiExports ?? {});
+record(apiModules.length > 20, "SYNC.json records the real API surface", `${apiModules.length} modules`);
+const missingModules = apiModules.filter(
+  (file) => !existsSync(resolve(root, "src", "app", "api", file))
+);
+record(missingModules.length === 0, "every recorded API module is in the synced app", missingModules.join(", "));
+
+/* ---------------------------------------------------------------- 2. bundle */
+if (!process.argv.includes("--skip-build")) {
+  runNode([resolve(root, "node_modules", "vite", "bin", "vite.js"), "build"], "build");
+}
+
+const dist = resolve(root, "dist");
+if (!existsSync(dist)) {
+  record(false, "dist exists after the build");
+} else {
+  const files = [];
+  const walk = async (dir) => {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) await walk(full);
+      else if ([".js", ".css", ".html"].includes(extname(entry.name))) files.push(full);
+    }
+  };
+  await walk(dist);
+
+  const text = (await Promise.all(files.map((file) => readFile(file, "utf8")))).join("\n");
+
+  const forbidden = [
+    [/hcm-nmb8\.onrender\.com/i, "the real API host"],
+    [/railway\.app/i, "a Railway host"],
+    [/mongodb\+srv/i, "a database connection string"],
+    [/VITE_API_URL/, "the API base URL variable"],
+    [/localhost:5000/, "the development API base URL"],
+    [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "a private key"],
+    [/\bAKIA[0-9A-Z]{16}\b/, "an AWS key"],
+    [/\bsk-[A-Za-z0-9]{20,}\b/, "an API key"],
+  ];
+  for (const [pattern, label] of forbidden) {
+    record(!pattern.test(text), `bundle has no ${label}`);
+  }
+
+  // A demo address is fictional (.demo); example.com/you@company.com are the
+  // UI's own placeholders. Anything else would be a real address.
+  const emails = [...text.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)]
+    .map((match) => match[0])
+    .filter(
+      (address) =>
+        !/@[a-z0-9-]+\.demo$/i.test(address) &&
+        !/@example\.(com|org)$/i.test(address) &&
+        address !== "you@company.com"
+    );
+  record(emails.length === 0, "bundle has no real e-mail address", emails.slice(0, 3).join(", "));
+
+  // Requests that leave the page: only a relative path is allowed.
+  const absoluteFetch = [...text.matchAll(/fetch\(\s*["'`](https?:\/\/[^"'`]+)/g)].map((m) => m[1]);
+  record(absoluteFetch.length === 0, "bundle has no absolute fetch", absoluteFetch.slice(0, 2).join(", "));
+
+  const realNames = ["Muhammad Ashar", "Northwind Traders", "hackathon-final"];
+  for (const name of realNames) {
+    record(!text.includes(name), `bundle has no real name (${name})`);
+  }
+}
+
+/* --------------------------------------------------------------- 3. browser */
+const CHROME =
+  process.env.CHROME_PATH ||
+  [
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+    "/usr/bin/google-chrome",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  ].find((path) => existsSync(path));
+
+const routes = {
+  admin: [
+    "/dashboard", "/employees", "/attendance", "/leave/requests", "/payroll",
+    "/announcements", "/meetings", "/admin/organization", "/admin/users",
+    "/admin/payroll-rules", "/me/attendance", "/me/payslips", "/me/profile", "/admin/audit",
+  ],
+  hr: [
+    "/dashboard", "/employees", "/attendance", "/leave/requests", "/payroll",
+    "/announcements", "/meetings", "/me/attendance", "/me/leave", "/me/payslips",
+    "/me/profile",
+  ],
+  employee: [
+    "/dashboard", "/announcements", "/meetings", "/me/attendance", "/me/leave",
+    "/me/payslips", "/me/profile",
+  ],
+};
+
+const mime = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json",
+  ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
+  ".png": "image/png",
+  ".bin": "application/octet-stream",
+  ".webmanifest": "application/manifest+json",
+};
+
+const serve = async () => {
+  const server = createServer(async (request, response) => {
+    const url = new URL(request.url, "http://127.0.0.1");
+    let file = join(dist, decodeURIComponent(url.pathname));
+    try {
+      if (!existsSync(file) || (await stat(file)).isDirectory()) file = join(dist, "index.html");
+      const body = await readFile(file);
+      response.writeHead(200, { "content-type": mime[extname(file)] ?? "application/octet-stream" });
+      response.end(body);
+    } catch {
+      response.writeHead(404).end("not found");
+    }
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  return { server, port: server.address().port };
+};
+
+if (!CHROME) {
+  record(false, "a Chrome binary is available for the browser gate");
+} else if (existsSync(dist)) {
+  const puppeteer = (await import("puppeteer-core")).default;
+  const { server, port } = await serve();
+  const origin = `http://127.0.0.1:${port}`;
+  const browser = await puppeteer.launch({
+    executablePath: CHROME,
+    headless: true,
+    args: ["--no-sandbox", "--disable-dev-shm-usage"],
+  });
+
+  const blocked = new Set();
+  const consoleErrors = [];
+
+  try {
+    for (const region of ["west", "gulf"]) {
+      for (const role of ["admin", "hr", "employee"]) {
+        const page = await browser.newPage();
+        await page.setViewport({ width: 1280, height: 900 });
+        await page.setRequestInterception(true);
+        page.on("request", (request) => {
+          const url = request.url();
+          if (url.startsWith(origin) || url.startsWith("data:") || url.startsWith("blob:")) {
+            request.continue().catch(() => {});
+          } else {
+            blocked.add(url);
+            request.abort().catch(() => {});
+          }
+        });
+        page.on("console", (message) => {
+          if (message.type() === "error") consoleErrors.push(`${role}/${region}: ${message.text()}`);
+        });
+        page.on("pageerror", (error) => consoleErrors.push(`${role}/${region}: ${error.message}`));
+
+        // A fresh browser state per role: the demo remembers the session.
+        await page.goto(`${origin}/login?region=${region}`, { waitUntil: "networkidle0" });
+        await page.evaluate(() => {
+          localStorage.clear();
+          sessionStorage.clear();
+        });
+        await page.goto(`${origin}/login?region=${region}`, { waitUntil: "networkidle0" });
+        await page.click(`[data-demo-role="${role}"]`);
+        await page.waitForFunction(() => location.pathname === "/dashboard", { timeout: 20000 });
+
+        const broken = [];
+        for (const route of routes[role]) {
+          await page.goto(`${origin}${route}?region=${region}`, { waitUntil: "networkidle0" });
+          const text = await page.evaluate(() => document.body.innerText);
+          const denied = /you do not have permission|something went wrong|failed to load/i.test(text);
+          if (denied || text.trim().length < 40) broken.push(route);
+        }
+        record(
+          broken.length === 0,
+          `screens load for ${role} in ${region}`,
+          broken.join(", ") || `${routes[role].length} routes`
+        );
+        await page.close();
+      }
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+
+  record(consoleErrors.length === 0, "no console errors", consoleErrors.slice(0, 3).join(" | "));
+  record(blocked.size === 0, "no request leaves the page", [...blocked].slice(0, 3).join(" | "));
+}
+
+/* ------------------------------------------------------------------ 4. tests */
+runNode(["--import", "./scripts/register-alias.mjs", "--test"], "demo tests");
+
+console.log(`\n${failures.length === 0 ? "check: all gates passed" : `check: ${failures.length} gate(s) failed`}`);
+if (failures.length) {
+  for (const failure of failures) console.log(`  - ${failure}`);
+  process.exit(1);
+}
