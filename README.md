@@ -85,11 +85,11 @@ fails until the mock is updated to match.
 4. Node.js version **22.x** in Project Settings. `package.json` pins the same
    major: Vite 8 supports 20.19+ and 22.12+, and an open range such as `>=20`
    lets the builder float to a newer major without anyone changing the project.
-5. No environment variables. Deploy.
-6. If a deployment fails, the build log is in Vercel → Deployments → the failed
-   row → **Build Logs**; the first error line there is what the fix needs.
 5. `vercel.json` adds the SPA rewrite and a `connect-src 'self'` policy, so the
    deployed page cannot call any host, including this product's API.
+6. No environment variables. Deploy.
+7. If a deployment fails, the build log is in Vercel → Deployments → the failed
+   row → **Build Logs**; the first error line there is what the fix needs.
 
 ## What the gates check
 

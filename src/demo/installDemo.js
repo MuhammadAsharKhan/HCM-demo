@@ -1,5 +1,6 @@
-// Wires the demo adapter onto the shared axios instance. Imported only when the
-// build flag is on, so a normal build never loads it.
+// Wires the demo adapter onto the shared axios instance. This repository is the
+// demo, so main.jsx imports it on every build; the real client build never
+// contains this module.
 import http from "@/api/http";
 import { demoAdapter } from "./mockApi.js";
 import { getDemoDb } from "./store.js";
