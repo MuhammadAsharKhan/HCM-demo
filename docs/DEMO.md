@@ -8,6 +8,17 @@ page is using. The client shows that sentence as written (the demo wiring in
 `scripts/wiring.mjs` teaches `lib/errors.js` to prefer it), so nothing reads like
 a crash and no status code or request id reaches the visitor.
 
+## No network
+
+The demo's client (`src/demo/httpClient.js`) has no axios, no base URL and no
+transport: every request is answered by `src/demo/mockApi.js`. A demo-only guard
+(`src/demo/networkGuard.js`) blocks any stray `fetch` or XHR aimed at another
+origin, logs it in development, and answers with the demo's own sentence
+("This part of the demo does not call another website.") instead of failing.
+`npm run check` enforces this: it fails on any bundle URL that is not a font or
+a documentation link, and drives the production build with every request
+outside the page blocked, for both regions and all three roles.
+
 The source of truth for both languages is `src/demo/unavailable.js`; this page
 mirrors it. Each sentence says what the live product would do in that spot.
 
