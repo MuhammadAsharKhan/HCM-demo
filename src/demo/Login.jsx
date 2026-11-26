@@ -3,7 +3,6 @@ import toast from "react-hot-toast";
 import DemoRolePicker from "@/components/demo/DemoRolePicker";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useI18n } from "@/i18n/I18nProvider";
-import { DEMO_REGION_COMPANIES, readDemoRegion } from "@/demo/demoMode.js";
 import { tr } from "@/i18n/translate";
 
 // The demo sign-in: three role buttons, no e-mail field, no password, because
@@ -12,8 +11,6 @@ import { tr } from "@/i18n/translate";
 export default function Login() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const region = readDemoRegion();
-  const company = DEMO_REGION_COMPANIES[region] ?? DEMO_REGION_COMPANIES.west;
 
   useDocumentTitle(t("login.title"));
 
@@ -28,13 +25,6 @@ export default function Login() {
       <p className="mt-2 text-sm leading-relaxed text-muted">
         {tr("A sample company, filled with fictional people and payroll. Pick a role to explore it.")}
       </p>
-      <p
-        data-demo-company=""
-        className="mt-3 rounded-control bg-surface-sunken px-3 py-2 text-[12.5px] font-medium text-text-2"
-      >
-        {company}
-      </p>
-
       <DemoRolePicker
         onSignedIn={() => {
           toast.success(t("login.signedIn"));
