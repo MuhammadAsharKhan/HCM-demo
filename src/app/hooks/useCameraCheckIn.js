@@ -376,10 +376,8 @@ export const useCameraCheckIn = ({ open, onChecked }) => {
       }
 
       if (model.status === "rejected") {
-        fail(
-          "model",
-          "The face model did not load. Check the connection and try again, or use the normal Check in button."
-        );
+        // The demo stubs face matching, so the modal shows the demo sentence.
+        fail("unsupported", getErrorMessage(model.reason));
         return;
       }
       if (media.status === "rejected") {

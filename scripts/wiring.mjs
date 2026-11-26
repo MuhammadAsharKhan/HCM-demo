@@ -264,4 +264,19 @@ export const patches = [
     find: `    // Fall through to the browser language.\n  }\n  return detectLanguage({`,
     replace: `    // Fall through to the browser language.\n  }\n  // The demo always opens in English whatever the browser prefers; a language\n  // the visitor picked earlier is still remembered.\n  if (DEMO_MODE) return isLanguage(stored) ? stored : DEFAULT_LANGUAGE;\n  return detectLanguage({`,
   },
+
+  /* -------------------------------------------------------- face models off */
+  // The demo aliases `@/lib/faceModels` to a stub that throws the localized
+  // "not available here" answer, so these two branches must show that answer
+  // instead of a connection message.
+  {
+    file: "hooks/useFaceEnrol.js",
+    find: `      if (model.status === "rejected") {\n        fail(\n          "model",\n          "The face models did not load. Check the connection and try again."\n        );\n        return;\n      }`,
+    replace: `      if (model.status === "rejected") {\n        // The demo stubs face enrolment; this is the friendly demo sentence.\n        fail("unsupported", getErrorMessage(model.reason));\n        return;\n      }`,
+  },
+  {
+    file: "hooks/useCameraCheckIn.js",
+    find: `      if (model.status === "rejected") {\n        fail(\n          "model",\n          "The face model did not load. Check the connection and try again, or use the normal Check in button."\n        );\n        return;\n      }`,
+    replace: `      if (model.status === "rejected") {\n        // The demo stubs face matching, so the modal shows the demo sentence.\n        fail("unsupported", getErrorMessage(model.reason));\n        return;\n      }`,
+  },
 ];

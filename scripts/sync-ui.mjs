@@ -178,6 +178,18 @@ const wiredFiles = applyWiring();
 
 const pub = copyTree(publicRoot, publicOut);
 
+// The demo stubs face enrolment, so the recognition models are dead weight
+// (about 6.5 MB). Deleting them here keeps the next sync from copying them
+// back in, and removes them from the recorded snapshot too.
+const FACE_MODELS_DIR = "models";
+if (existsSync(join(publicOut, FACE_MODELS_DIR))) {
+  rmSync(join(publicOut, FACE_MODELS_DIR), { recursive: true, force: true });
+  pub.written = pub.written.filter(
+    (relPath) => relPath !== FACE_MODELS_DIR && !relPath.startsWith(`${FACE_MODELS_DIR}/`)
+  );
+  pub.removed.push(`${FACE_MODELS_DIR}/ (face enrolment is stubbed in the demo)`);
+}
+
 // The tailwind and postcss configuration travel with the UI, so a token change
 // in MAIN reaches the demo on the next sync.
 for (const file of ["tailwind.config.js", "postcss.config.js"]) {

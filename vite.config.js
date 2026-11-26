@@ -20,6 +20,9 @@ export default defineConfig({
       { find: /^@\/pages\/Login(\.jsx)?$/, replacement: `${demo}/Login.jsx` },
       { find: /^@\/components\/demo\//, replacement: `${demo}/components/` },
       { find: /^@\/api\/demoExports\.api$/, replacement: `${demo}/demoExports.api.js` },
+      // The demo stubs face enrolment: no model is imported or fetched, and the
+      // screens show the demo's "not available here" sentence instead.
+      { find: /^@\/lib\/faceModels$/, replacement: `${demo}/faceModels.js` },
       { find: /^@\/demo\//, replacement: `${demo}/` },
       { find: /^@\//, replacement: `${app}/` },
     ],

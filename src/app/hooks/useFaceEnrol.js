@@ -253,10 +253,8 @@ export const useFaceEnrol = ({ open, onEnrolled, consent = false, started = fals
       }
 
       if (model.status === "rejected") {
-        fail(
-          "model",
-          "The face models did not load. Check the connection and try again."
-        );
+        // The demo stubs face enrolment; this is the friendly demo sentence.
+        fail("unsupported", getErrorMessage(model.reason));
         return;
       }
       if (media.status === "rejected") {
