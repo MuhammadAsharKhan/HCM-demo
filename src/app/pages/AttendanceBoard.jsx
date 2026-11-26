@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import AttendanceReviewModal from "@/components/attendance/AttendanceReviewModal";
-import SampleDownloads from "@/components/demo/SampleDownloads";
+import SampleDownloads from "@/demo/components/SampleDownloads.jsx";
 import CorrectionDecisionModal from "@/components/attendance/CorrectionDecisionModal";
 import DataTable from "@/components/data/DataTable";
 import FilterBar from "@/components/data/FilterBar";
@@ -14,8 +14,7 @@ import PageSection from "@/components/ui/PageSection";
 import StatusBadge, { StatusPill } from "@/components/ui/StatusBadge";
 import Tabs from "@/components/ui/Tabs";
 import { getBoard, listCorrections } from "@/api/attendance.api";
-import { downloadAttendanceCsv } from "@/api/demoExports.api";
-import { DEMO_MODE } from "@/demo/demoMode";
+import { downloadAttendanceCsv } from "@/demo/demoExports.api.js";
 import { listDepartments } from "@/api/organization.api";
 import { useAuth } from "@/hooks/useAuth";
 import { useCompanyTimeZone } from "@/context/CompanyTimeContext";
@@ -35,6 +34,7 @@ const lastDayOf = (iso) => {
   const [year, month] = iso.split("-").map(Number);
   return `${iso.slice(0, 7)}-${new Date(year, month, 0).getDate()}`;
 };
+
 const CORRECTION_PAGE_SIZE = 10;
 const TABS_PREFIX = "attendance-board";
 
@@ -356,16 +356,14 @@ export default function AttendanceBoard() {
         description={tr("The daily board and the correction requests waiting for a decision.")}
       />
 
-      {DEMO_MODE ? (
-        <SampleDownloads
-          downloads={[
-            {
-              label: tr("Attendance CSV (this month)"),
-              load: () => downloadAttendanceCsv(`${date.slice(0, 7)}-01`, lastDayOf(date)),
-            },
-          ]}
-        />
-      ) : null}
+      <SampleDownloads
+        downloads={[
+          {
+            label: tr("Attendance CSV (this month)"),
+            load: () => downloadAttendanceCsv(`${date.slice(0, 7)}-01`, lastDayOf(date)),
+          },
+        ]}
+      />
 
       <Tabs
         tabs={TABS}

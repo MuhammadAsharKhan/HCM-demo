@@ -45,6 +45,9 @@ src/demo/       this repository's own code (never overwritten by the sync)
   demoMode.js     regions, storage keys, role e-mails
 scripts/
   sync-ui.mjs     the copier
+  wiring.mjs      the demo's own patches: banner, demo tools, role switch,
+                  sample-download buttons and the demo defaults (brand,
+                  document title, English on first visit)
   check.mjs       the gates
   alias-loader.mjs  resolves `@/` for `node --test`
 SYNC.json       MAIN commit, date, file hash and API export list
@@ -56,7 +59,11 @@ SYNC.json       MAIN commit, date, file hash and API export list
    always reproducible.
 2. `npm run sync:ui` here. It copies `client/src` and `client/public`, deletes
    files that no longer exist in MAIN, regenerates the mock-backed API client
-   (`src/app/api/http.js`) and rewrites `SYNC.json`.
+   (`src/app/api/http.js`), applies `scripts/wiring.mjs` and rewrites
+   `SYNC.json`. MAIN contains no demo code, so the banner, the demo tools and
+   the sample downloads are added to the copies by that patch file; if MAIN
+   moves the code a patch points at, the sync stops with the patch number
+   instead of silently dropping the wiring.
 3. `npm run check` — parity, bundle scan, headless browser matrix and tests.
 4. Commit here, then push.
 
@@ -83,7 +90,7 @@ fails until the mock is updated to match.
 | --- | --- |
 | parity | `src/demo/mockApi.js` still exports exactly what `SYNC.json` recorded |
 | bundle | the build contains no API base URL, API host, secret, real e-mail or real name |
-| browser | each role in each region loads every screen it may reach, with every non-local request blocked, and no console errors |
+| browser | each role in each region loads every screen it may reach, with every non-local request blocked, and no console errors; the banner, the demo tools and the sample downloads are on the page |
 | tests | payroll reconciliation, exports (CSV parsed, PDF text and watermark), reset, region switching, role permissions |
 
 ## Known limits
@@ -92,6 +99,6 @@ fails until the mock is updated to match.
   meeting degrades to a message rather than a call.
 - Camera enrolment, e-mail, AI replies and file storage answer with the demo's
   "not available here" message, because they need a backend.
-- After demo code is removed from MAIN, the sample-download buttons and the demo
-  banner are no longer imported by the copied screens; the demo then has to
-  render them itself (the components are already here).
+- The banner, the demo tools and the sample downloads reach the copied screens
+  through `scripts/wiring.mjs`, so a MAIN change to those exact spots needs the
+  patch updated. The sync fails loudly when that happens.

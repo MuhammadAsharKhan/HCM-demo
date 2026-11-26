@@ -212,6 +212,32 @@ if (!CHROME) {
         await page.click(`[data-demo-role="${role}"]`);
         await page.waitForFunction(() => location.pathname === "/dashboard", { timeout: 20000 });
 
+        // The banner, the presenter tools and the sample downloads are wired in
+        // by scripts/wiring.mjs, not by MAIN. Prove they are on the page.
+        if (role === "admin") {
+          const banner = await page
+            .waitForSelector("[data-demo-banner]", { timeout: 15000 })
+            .then((node) => node.evaluate((element) => element.innerText))
+            .catch(() => "");
+          record(
+            banner.includes("Demo with sample data"),
+            `the demo banner renders in ${region}`,
+            banner.slice(0, 60)
+          );
+          record(
+            Boolean(await page.$('[aria-label="Demo tools"]')),
+            `the demo tools are in the top bar in ${region}`
+          );
+          await page.goto(`${origin}/attendance?region=${region}`, { waitUntil: "networkidle0" });
+          const samples = await page
+            .waitForFunction(() => document.body.innerText.includes("Attendance CSV (this month)"), {
+              timeout: 15000,
+            })
+            .then(() => true)
+            .catch(() => false);
+          record(samples, `the sample downloads render in ${region}`);
+        }
+
         const broken = [];
         for (const route of routes[role]) {
           await page.goto(`${origin}${route}?region=${region}`, { waitUntil: "networkidle0" });

@@ -1,6 +1,6 @@
 import useBrand from "@/hooks/useBrand";
 import { Link } from "react-router-dom";
-import DemoTools from "@/components/demo/DemoTools";
+import DemoTools from "@/demo/components/DemoTools.jsx";
 import { tr } from "@/i18n/translate";
 
 export default function Footer() {

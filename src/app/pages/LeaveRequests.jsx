@@ -1,7 +1,7 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 import DataTable from "@/components/data/DataTable";
-import SampleDownloads from "@/components/demo/SampleDownloads";
+import SampleDownloads from "@/demo/components/SampleDownloads.jsx";
 import FilterBar from "@/components/data/FilterBar";
 import LeaveAttachmentButton from "@/components/leave/LeaveAttachmentButton";
 import LeaveCalendar from "@/components/leave/LeaveCalendar";
@@ -11,8 +11,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import StatusBadge from "@/components/ui/StatusBadge";
 import Tabs from "@/components/ui/Tabs";
 import { listLeaveRequests } from "@/api/leave.api";
-import { downloadLeaveCsv } from "@/api/demoExports.api";
-import { DEMO_MODE } from "@/demo/demoMode";
+import { downloadLeaveCsv } from "@/demo/demoExports.api.js";
 import { useAuth } from "@/hooks/useAuth";
 import { leaveTypeLabel } from "@/lib/leaveTypes";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
@@ -169,16 +168,14 @@ export default function LeaveRequests() {
         description={tr("Every request, with the decision and the comment that came with it.")}
       />
 
-      {DEMO_MODE ? (
-        <SampleDownloads
-          downloads={[
-            {
-              label: tr("Leave CSV"),
-              load: () => downloadLeaveCsv(from || undefined, to || undefined),
-            },
-          ]}
-        />
-      ) : null}
+      <SampleDownloads
+        downloads={[
+          {
+            label: tr("Leave CSV"),
+            load: () => downloadLeaveCsv(from || undefined, to || undefined),
+          },
+        ]}
+      />
 
       <Tabs
         tabs={TABS}

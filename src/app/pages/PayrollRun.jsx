@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Calculator, CheckCircle2, Download, Lock } from "lucide-react";
 import toast from "react-hot-toast";
 import DataTable from "@/components/data/DataTable";
-import SampleDownloads from "@/components/demo/SampleDownloads";
+import SampleDownloads from "@/demo/components/SampleDownloads.jsx";
 import PayslipDrawer from "@/components/payroll/PayslipDrawer";
 import PayrollSupportBanner from "@/components/support/PayrollSupportBanner";
 import Button from "@/components/ui/Button";
@@ -23,8 +23,7 @@ import {
 import {
   downloadBankTransferSample,
   downloadPayrollSummary,
-} from "@/api/demoExports.api";
-import { DEMO_MODE } from "@/demo/demoMode";
+} from "@/demo/demoExports.api.js";
 import { useAuth } from "@/hooks/useAuth";
 import { useCompanyTimeZone } from "@/context/CompanyTimeContext";
 import { useConfirm } from "@/hooks/useConfirm";
@@ -295,26 +294,24 @@ export default function PayrollRun() {
 
       <PayrollSupportBanner />
 
-      {DEMO_MODE ? (
-        <SampleDownloads
-          downloads={[
-            {
-              label: tr("Payroll summary CSV"),
-              load: () =>
-                payslips.length ? downloadPayrollSummary(run.id, run.month) : null,
-            },
-            ...(run.currency === "AED"
-              ? [
-                  {
-                    label: tr("Sample bank transfer file (illustrative format)"),
-                    load: () =>
-                      payslips.length ? downloadBankTransferSample(run.id, run.month) : null,
-                  },
-                ]
-              : []),
-          ]}
-        />
-      ) : null}
+      <SampleDownloads
+        downloads={[
+          {
+            label: tr("Payroll summary CSV"),
+            load: () =>
+              payslips.length ? downloadPayrollSummary(run.id, run.month) : null,
+          },
+          ...(run.currency === "AED"
+            ? [
+                {
+                  label: tr("Sample bank transfer file (illustrative format)"),
+                  load: () =>
+                    payslips.length ? downloadBankTransferSample(run.id, run.month) : null,
+                },
+              ]
+            : []),
+        ]}
+      />
 
       {isDraft && isHr ? (
         <Card className="border-dashed p-4">

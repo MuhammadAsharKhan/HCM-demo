@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, Search, Sparkles } from "lucide-react";
 import { useAssistantPanel } from "@/components/ai/AssistantProvider";
-import DemoTools from "@/components/demo/DemoTools";
-import { DEMO_MODE, readDemoRegion } from "@/demo/demoMode.js";
+import DemoTools from "@/demo/components/DemoTools.jsx";
+import { readDemoRegion } from "@/demo/demoMode.js";
 import { pageTitleFor } from "@/config/menus";
 import { useDebounce } from "@/hooks/useDebounce";
 import useIsPhone from "@/hooks/useIsPhone";
@@ -32,7 +32,7 @@ export default function Topbar() {
   const canSearch = user?.role === "admin" || user?.role === "hr";
   // The West demo keeps the language switcher available but small; the Gulf
   // one shows it with its labels.
-  const compactLanguage = DEMO_MODE && readDemoRegion() === "west";
+  const compactLanguage = readDemoRegion() === "west";
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebounce(query, 400);
 

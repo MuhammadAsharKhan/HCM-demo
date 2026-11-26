@@ -1,9 +1,30 @@
 {
   "mainPath": "D:/Projects/WORK/PROJECT/Hackathon-Final-main",
-  "mainCommit": "50d1edcf09b731d7ec991b3ae39dd914c2d9c393",
-  "syncedAt": "2026-11-25T18:06:15.332Z",
+  "mainCommit": "492b58bd8958d1c5a848a5b5539fe5faca7073ef",
+  "syncedAt": "2026-11-26T13:52:28.014Z",
   "fileCount": 277,
-  "hash": "a29aedcc029aecd75c326be2a4ea3b545080b3dbbfa6aa38007804caf9e745ff",
+  "hash": "19fe281968e7e136d622d554deea172346dfaf526a8f9e6f9c6e4139b249b30b",
+  "wiring": {
+    "patches": 45,
+    "files": [
+      "components/layout/AppShell.jsx",
+      "components/layout/AuthLayout.jsx",
+      "components/layout/Footer.jsx",
+      "components/layout/MoreSheet.jsx",
+      "components/layout/Topbar.jsx",
+      "components/layout/UserMenu.jsx",
+      "components/platform/PlatformShell.jsx",
+      "hooks/useBrand.js",
+      "hooks/useDocumentTitle.js",
+      "i18n/I18nProvider.jsx",
+      "i18n/translate.js",
+      "pages/AttendanceBoard.jsx",
+      "pages/LeaveRequests.jsx",
+      "pages/LegalPage.jsx",
+      "pages/MeetingRoom.jsx",
+      "pages/PayrollRun.jsx"
+    ]
+  },
   "apiExports": {
     "ai.api.js": [
       "chatWithAssistant",

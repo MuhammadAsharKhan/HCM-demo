@@ -7,11 +7,13 @@
 //   MAIN/client/src      -> src/app        (components, pages, hooks, styles, i18n, routes)
 //   MAIN/client/public   -> public         (fonts, brand assets, face models)
 //   MAIN/client/tailwind.config.js, postcss.config.js -> repo root
+//   then scripts/wiring.mjs adds the demo's banner, presenter tools, role switch
+//   and sample-download buttons to the copies
 //
 // What it refuses to copy: server code, .env files, secrets, the real API
-// client (src/api/http.js), the demo components and the demo-only modules. The
-// API client is generated instead, wired to src/demo/mockApi. The sign-in page
-// is left to src/demo/Login.jsx through the `@/pages/Login` alias.
+// client (src/api/http.js), the sign-in page and anything under a demo path. The
+// API client is generated instead, wired to src/demo/mockApi. The sign-in page is
+// left to src/demo/Login.jsx through the `@/pages/Login` alias.
 //
 // The copy is idempotent: files under src/app and public that no longer exist
 // in MAIN are deleted, so a removed screen disappears here too.
@@ -27,6 +29,7 @@ import {
 } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { patches } from "./wiring.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -74,14 +77,7 @@ const publicOut = resolve(root, "public");
 
 // Demo-owned paths inside the copied tree. They are skipped, and any file the
 // demo owns stays out of the copy even if MAIN has a file at that path.
-const skip = [
-  "api/http.js",
-  "api/demoExports.api.js",
-  "main.jsx",
-  "pages/Login.jsx",
-  "demo",
-  "components/demo",
-];
+const skip = ["api/http.js", "main.jsx", "pages/Login.jsx", "demo", "components/demo"];
 
 const isSkipped = (relPath) => {
   const normal = relPath.split(sep).join("/");
@@ -139,26 +135,46 @@ const copyTree = (fromDir, toDir) => {
 
 const app = copyTree(sourceRoot, appOut);
 
-// MAIN keeps the demo modules beside the UI (src/demo), so a few copied files
-// import them relatively. Here they also live at src/demo, but outside src/app,
-// so those imports are rewritten to the alias vite.config.js defines.
-const demoImportFrom = [
-  `"../demo/`,
-  `'../demo/`,
-  `"../../demo/`,
-  `'../../demo/`,
-];
-for (const relPath of app.written) {
-  const isSource = [".js", ".jsx", ".css"].some((suffix) => relPath.endsWith(suffix));
-  if (!isSource) continue;
-  const file = join(appOut, relPath);
-  const before = readFileSync(file, "utf8");
-  let after = before;
-  for (const prefix of demoImportFrom) {
-    after = after.split(prefix).join(`${prefix[0]}@/demo/`);
-  }
-  if (after !== before) writeFileSync(file, after);
+// MAIN must never carry demo code again. Any `DEMO_MODE` or `@/demo/` import in
+// the copied tree means a demo module moved back into the real client.
+const demoLeaks = app.written.filter((relPath) => {
+  if (![".js", ".jsx", ".css"].some((suffix) => relPath.endsWith(suffix))) return false;
+  const body = readFileSync(join(appOut, relPath), "utf8");
+  return /\bDEMO_MODE\b|@\/demo\/|components\/demo\//.test(body);
+});
+if (demoLeaks.length) {
+  fail(
+    `MAIN still contains demo code (it must not):\n` +
+      demoLeaks.map((relPath) => `  ${relPath}`).join("\n")
+  );
 }
+
+// The demo's own wiring, applied to the copies. Each patch must match exactly
+// once, so a change in MAIN breaks the sync loudly instead of silently dropping
+// the banner, the presenter tools or the sample downloads.
+const applyWiring = () => {
+  const touched = new Set();
+  patches.forEach((patch, index) => {
+    const file = join(appOut, patch.file);
+    if (!existsSync(file)) fail(`wiring patch ${index + 1}: ${patch.file} is not in the synced tree`);
+    const raw = readFileSync(file, "utf8");
+    const eol = raw.includes("\r\n") ? "\r\n" : "\n";
+    const text = raw.replace(/\r\n/g, "\n");
+    const expected = patch.count ?? 1;
+    const found = text.split(patch.find).length - 1;
+    if (found !== expected) {
+      fail(
+        `wiring patch ${index + 1} (${patch.file}) matched ${found} time(s), expected ${expected}. ` +
+          `Update scripts/wiring.mjs for the current MAIN code.`
+      );
+    }
+    writeFileSync(file, text.split(patch.find).join(patch.replace).replace(/\n/g, eol));
+    touched.add(patch.file);
+  });
+  return [...touched].sort();
+};
+
+const wiredFiles = applyWiring();
 
 const pub = copyTree(publicRoot, publicOut);
 
@@ -219,6 +235,7 @@ const sync = {
   syncedAt: new Date().toISOString(),
   fileCount: app.written.length + pub.written.length,
   hash: hash.digest("hex"),
+  wiring: { patches: patches.length, files: wiredFiles },
   apiExports,
   mockExports: [
     "demoAdapter",
@@ -238,4 +255,7 @@ console.log(
 );
 if (app.removed.length) console.log(`sync:ui: removed ${app.removed.length} stale app files`);
 if (pub.removed.length) console.log(`sync:ui: removed ${pub.removed.length} stale public files`);
+console.log(
+  `sync:ui: applied ${patches.length} demo wiring patches to ${wiredFiles.length} files`
+);
 console.log(`sync:ui: hash ${sync.hash.slice(0, 16)} written to SYNC.json`);

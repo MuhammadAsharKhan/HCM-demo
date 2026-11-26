@@ -215,11 +215,22 @@ test("both profiles keep their dashboard and payroll totals consistent", async (
       `${region}: payroll net total`
     );
     assert.equal(run.totals.employees, slips.length, `${region}: payroll headcount`);
-    assert.ok(
-      db.payslips.every(
-        (payslip) => Number.isFinite(payslip.gross) && payslip.netPay > 0
-      ),
-      `${region}: every payslip has a positive finite net pay`
+    // The engine never deducts more than a month paid, so a full month of
+    // unpaid leave correctly ends at zero. What must never happen is a
+    // negative or non-finite amount.
+    const unpaid = db.payslips.filter(
+      (payslip) =>
+        !Number.isFinite(payslip.gross) ||
+        !(payslip.gross > 0) ||
+        !Number.isFinite(payslip.netPay) ||
+        !(payslip.netPay >= 0)
+    );
+    assert.equal(
+      unpaid.length,
+      0,
+      `${region}: every payslip has a finite, non-negative net pay (${unpaid
+        .map((payslip) => `${payslip.runId}/${payslip.employeeName ?? payslip.id}: gross ${payslip.gross}, net ${payslip.netPay}`)
+        .join("; ")})`
     );
     assert.ok(!JSON.stringify(db).includes("NaN"), `${region}: no NaN in the seed`);
   }

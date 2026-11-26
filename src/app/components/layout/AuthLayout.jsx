@@ -1,6 +1,6 @@
 import { Outlet } from "react-router-dom";
 import AuthBrandPanel from "@/components/auth/AuthBrandPanel";
-import DemoBanner from "@/components/demo/DemoBanner";
+import DemoBanner from "@/demo/components/DemoBanner.jsx";
 import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import Footer from "./Footer";
@@ -8,8 +8,7 @@ import Footer from "./Footer";
 /**
  * Split screen from 1024px up: 56% brand panel, 44% form on mist.
  * Below that the panel becomes a 200px banner and the form sheet overlaps it
- * by 40px. The demo banner is a slim line above both, so it never covers the
- * brand panel, the toggles or the form.
+ * by 40px.
  */
 export default function AuthLayout() {
   return (

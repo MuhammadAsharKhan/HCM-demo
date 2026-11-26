@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Flag, LifeBuoy, LogOut, MoreHorizontal } from "lucide-react";
 import Logo from "@/components/brand/Logo";
 import NotificationBell from "@/components/layout/NotificationBell";
-import DemoBanner from "@/components/demo/DemoBanner";
+import DemoBanner from "@/demo/components/DemoBanner.jsx";
 import Button from "@/components/ui/Button";
 import Sheet from "@/components/ui/Sheet";
 import LanguageSwitcher from "@/components/layout/LanguageSwitcher";

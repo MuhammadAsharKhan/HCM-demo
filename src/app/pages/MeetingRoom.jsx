@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Copy, Video } from "lucide-react";
 import toast from "react-hot-toast";
 import BarsLoader from "@/components/brand/BarsLoader";
-import DemoBanner from "@/components/demo/DemoBanner";
+import DemoBanner from "@/demo/components/DemoBanner.jsx";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import ErrorState from "@/components/ui/ErrorState";

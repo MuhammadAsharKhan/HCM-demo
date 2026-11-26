@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import DemoBanner from "@/components/demo/DemoBanner";
+import DemoBanner from "@/demo/components/DemoBanner.jsx";
 import PageLoading from "@/components/ui/PageLoading";
 import ErrorState from "@/components/ui/ErrorState";
 import { getLegalPage } from "@/api/legal.api";
