@@ -4,6 +4,7 @@ import {
   DEMO_SCHEMA_VERSION,
   DEMO_SESSION_KEY,
   DEMO_STORAGE_KEY,
+  clearDemoHints,
   readDemoRegion,
 } from "./demoMode.js";
 import { createDemoSeed } from "./seed.js";
@@ -110,5 +111,8 @@ export const resetDemoData = (region = readDemoRegion(safeStorage())) => {
   caches.set(region, data);
   persist(region);
   clearDemoSession();
+  // A reset returns the demo to its first-run state, so the one-time role hint
+  // is shown again on the next sign-in.
+  clearDemoHints(safeStorage());
   return data;
 };

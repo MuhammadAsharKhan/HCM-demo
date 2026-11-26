@@ -17,6 +17,46 @@ export const DEMO_REGION_KEY = "demo:region";
 export const DEMO_BANNER_KEY = "demo:banner";
 export const DEMO_HINT_KEY = "demo:hint";
 
+// The one place the hint key is built. The hint is dismissed per role, and a
+// reset must forget every role's flag so the note appears again.
+export const DEMO_HINT_ROLES = ["admin", "hr", "employee", "superadmin"];
+
+export const demoHintKey = (role) => `${DEMO_HINT_KEY}.${role}`;
+
+const browserLocalStorage = () => {
+  try {
+    return typeof window !== "undefined" ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+};
+
+export const isDemoHintDismissed = (role, storage = browserLocalStorage()) => {
+  try {
+    return storage?.getItem(demoHintKey(role)) === "1";
+  } catch {
+    return false;
+  }
+};
+
+export const dismissDemoHint = (role, storage = browserLocalStorage()) => {
+  try {
+    storage?.setItem(demoHintKey(role), "1");
+  } catch {
+    // A blocked storage hides the hint for this page only.
+  }
+};
+
+export const clearDemoHints = (storage = browserLocalStorage()) => {
+  for (const role of DEMO_HINT_ROLES) {
+    try {
+      storage?.removeItem(demoHintKey(role));
+    } catch {
+      // Nothing was stored, so there is nothing to clear.
+    }
+  }
+};
+
 // Each profile has its own fictional domain so the two sets of people never
 // share an address.
 export const DEMO_REGION_DOMAINS = {
@@ -33,9 +73,6 @@ export const DEMO_REGION_COMPANIES = {
 
 export const isDemoRegion = (value) =>
   DEMO_REGIONS.some((item) => item.id === value);
-
-export const demoRegionFor = (value) =>
-  DEMO_REGIONS.find((item) => item.id === value) ?? DEMO_REGIONS[0];
 
 // A session store suits the demo: the choice survives a reload and a shared
 // deep link, and it is gone when the browser session ends.

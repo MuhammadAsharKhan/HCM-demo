@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { Info, X } from "lucide-react";
-import { DEMO_HINT_KEY, DEMO_MODE } from "@/demo/demoMode.js";
+import {
+  DEMO_MODE,
+  dismissDemoHint,
+  isDemoHintDismissed,
+} from "@/demo/demoMode.js";
 import { ROLE_LABELS } from "@/config/menus";
 import { useAuth } from "@/hooks/useAuth";
 import { tr } from "@/i18n/translate";
-
-const keyFor = (role) => `${DEMO_HINT_KEY}.${role}`;
 
 // A small, one-time note after the role is chosen. Dismissing it writes a flag
 // for that role, so it never comes back.
@@ -19,21 +21,13 @@ export default function DemoHint() {
       setVisible(false);
       return;
     }
-    try {
-      setVisible(window.localStorage.getItem(keyFor(role)) !== "1");
-    } catch {
-      setVisible(true);
-    }
+    setVisible(!isDemoHintDismissed(role));
   }, [role]);
 
   if (!DEMO_MODE || !visible || !role) return null;
 
   const dismiss = () => {
-    try {
-      window.localStorage.setItem(keyFor(role), "1");
-    } catch {
-      // The hint is hidden for this page even when storage is blocked.
-    }
+    dismissDemoHint(role);
     setVisible(false);
   };
 

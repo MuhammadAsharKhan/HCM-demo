@@ -7,9 +7,13 @@ import { fileURLToPath } from "node:url";
 
 import {
   DEMO_DEFAULT_REGION,
+  DEMO_HINT_ROLES,
   DEMO_STORAGE_KEY,
+  demoHintKey,
   demoRoleEmails,
   demoRegionUrlFor,
+  dismissDemoHint,
+  isDemoHintDismissed,
   readDemoRegion,
   regionFromSearch,
 } from "../src/demo/demoMode.js";
@@ -37,6 +41,27 @@ test("every demo key is prefixed and nothing is written unprefixed", () => {
     assert.ok(key.startsWith("demo:"), `${key} is not prefixed`);
   }
   assert.ok(DEMO_STORAGE_KEY.startsWith("demo:"));
+});
+
+test("a reset brings the one-time role hint back", () => {
+  const storage = memoryStorage();
+  setDemoStorage(storage);
+  readDemoRegion(storage, "?region=west");
+
+  for (const role of DEMO_HINT_ROLES) {
+    // First visit: the hint is shown, then dismissed.
+    assert.equal(isDemoHintDismissed(role, storage), false);
+    dismissDemoHint(role, storage);
+    assert.equal(isDemoHintDismissed(role, storage), true);
+    assert.equal(storage.getItem(demoHintKey(role)), "1");
+  }
+
+  resetDemoData("west");
+
+  for (const role of DEMO_HINT_ROLES) {
+    assert.equal(storage.getItem(demoHintKey(role)), null);
+    assert.equal(isDemoHintDismissed(role, storage), false);
+  }
 });
 
 test("the region comes from the URL and the default is west", () => {

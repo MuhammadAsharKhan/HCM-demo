@@ -118,14 +118,9 @@ export default function DemoTools({ variant = "icon", className }) {
     setResetting(true);
     try {
       const { resetDemoData } = await import("@/demo/store.js");
+      // The reset also clears the one-time hint flags, so the note returns with
+      // the fresh data.
       resetDemoData(region);
-      try {
-        ["admin", "hr", "employee"].forEach((role) =>
-          window.localStorage.removeItem(`hcm.demo.hint.${role}`)
-        );
-      } catch {
-        // A blocked storage is already reset with the profile's data.
-      }
       window.location.assign(`/login?region=${region}`);
     } catch {
       setResetting(false);
