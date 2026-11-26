@@ -112,6 +112,38 @@ if (!existsSync(dist)) {
   for (const name of realNames) {
     record(!text.includes(name), `bundle has no real name (${name})`);
   }
+
+  // No host may survive in the demo build. A font, a documentation link or a
+  // w3.org namespace is the whole allowlist; everything else fails the gate.
+  const urls = [...text.matchAll(/https?:\/\/[^\s"'`)<\]]+/g)].map((match) => match[0]);
+  const allowedUrls = [
+    /^https?:\/\/(www\.)?w3\.org\//i,
+    /^https:\/\/reactjs\.org\//i,
+    /^https:\/\/reactrouter\.com\//i,
+    /^https:\/\/redux(-toolkit)?\.js\.org\//i,
+    /^https:\/\/github\.com\//i,
+    /^https:\/\/bit\.ly\//i,
+  ];
+  const unexpectedUrls = [
+    ...new Set(urls.filter((url) => !allowedUrls.some((pattern) => pattern.test(url)))),
+  ];
+  record(
+    unexpectedUrls.length === 0,
+    "every URL in the bundle is a font, a documentation link or w3.org",
+    unexpectedUrls.slice(0, 4).join(", ")
+  );
+
+  const forbiddenHosts = [
+    [/onrender\.com/i, "onrender.com"],
+    [/railway\.app/i, "railway.app"],
+    [/8x8\.vc/i, "8x8.vc"],
+    [/https?:\/\/localhost/i, "a localhost URL"],
+    [/https?:\/\/127\.0\.0\.1/i, "a 127.0.0.1 URL"],
+    [/VITE_API/, "VITE_API"],
+  ];
+  for (const [pattern, label] of forbiddenHosts) {
+    record(!pattern.test(text), `bundle has no ${label}`);
+  }
 }
 
 /* --------------------------------------------------------------- 3. browser */
@@ -266,7 +298,55 @@ if (!CHROME) {
   record(blocked.size === 0, "no request leaves the page", [...blocked].slice(0, 3).join(" | "));
 }
 
-/* ------------------------------------------------------------------ 4. tests */
+/* ------------------------------------------------------- 4. the demo flow */
+// The strongest gate: the production build, every request outside it blocked,
+// every role in both regions signs in, opens every sidebar screen, writes once,
+// reloads and still sees the change, then signs out.
+if (CHROME && existsSync(dist)) {
+  const puppeteer = (await import("puppeteer-core")).default;
+  const { runDemoFlow } = await import("./demoFlow.mjs");
+  const { server, port } = await serve();
+  const browser = await puppeteer.launch({
+    executablePath: CHROME,
+    headless: true,
+    args: ["--no-sandbox", "--disable-dev-shm-usage"],
+  });
+
+  try {
+    const flow = await runDemoFlow({
+      origin: `http://127.0.0.1:${port}`,
+      browser,
+    });
+
+    for (const scenario of flow.results) {
+      const passed =
+        !scenario.error &&
+        scenario.broken?.length === 0 &&
+        scenario.writeOk &&
+        scenario.session &&
+        scenario.loggedOut &&
+        scenario.redirected;
+      record(
+        passed,
+        `${scenario.role} in ${scenario.region}: every screen, one write, reload, sign out`,
+        scenario.error ??
+          `${scenario.screens} screens, ${scenario.write}, session=${scenario.session}, logout=${scenario.loggedOut}`
+      );
+    }
+    record(flow.blocked.length === 0, "the demo makes no request outside itself", flow.blocked.slice(0, 3).join(" | "));
+    record(flow.errors.length === 0, "the demo flow has no failed request or console error", flow.errors.slice(0, 3).join(" | "));
+    record(
+      String(flow.guard.fetch).includes("DEMO_UNSUPPORTED") && flow.guard.xhr === "blocked",
+      "the safety net blocks a fetch and an XHR to another origin",
+      JSON.stringify(flow.guard)
+    );
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+/* ------------------------------------------------------------------ 5. tests */
 runNode(["--import", "./scripts/register-alias.mjs", "--test"], "demo tests");
 
 console.log(`\n${failures.length === 0 ? "check: all gates passed" : `check: ${failures.length} gate(s) failed`}`);
