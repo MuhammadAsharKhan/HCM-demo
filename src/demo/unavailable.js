@@ -191,6 +191,12 @@ export const UNAVAILABLE = {
     ar: "في النسخة الكاملة، يعيد هذا الخيار ضبط التحقق بخطوتين لمستخدم عالق.",
   },
 
+  // -- the demo's network guard (not an HTTP route)
+  externalRequest: {
+    en: "This part of the demo does not call another website.",
+    ar: "هذا الجزء من النسخة التجريبية لا يتصل بموقع آخر.",
+  },
+
   // -- face models (the demo's stub, not an HTTP route)
   faceModels: {
     en: "Face enrolment needs the live service. In the full product your camera creates a private template here.",

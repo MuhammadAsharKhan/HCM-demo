@@ -280,6 +280,15 @@ export const patches = [
     replace: `      if (model.status === "rejected") {\n        // The demo stubs face matching, so the modal shows the demo sentence.\n        fail("unsupported", getErrorMessage(model.reason));\n        return;\n      }`,
   },
 
+  /* --------------------------------------------------- no external meeting */
+  // The demo never joins a real provider; the domain is dead code behind the
+  // demo's rejected meeting provider, but no real host belongs in the bundle.
+  {
+    file: "pages/MeetingRoom.jsx",
+    find: `        const api = new Provider("8x8.vc", {`,
+    replace: `        // The demo provider rejects before this line; no real domain is used.\n        const api = new Provider("demo.invalid", {`,
+  },
+
   /* --------------------------------------------- demo unavailable sentence */
   // The mock sends the friendly, already-localized sentence for a feature that
   // needs a backend, so the client must show it instead of the generic key.

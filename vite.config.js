@@ -23,6 +23,10 @@ export default defineConfig({
       // The demo stubs face enrolment: no model is imported or fetched, and the
       // screens show the demo's "not available here" sentence instead.
       { find: /^@\/lib\/faceModels$/, replacement: `${demo}/faceModels.js` },
+      // The real meeting room injects an external provider script; the demo has
+      // no backend and must not call another host, so it answers with the demo
+      // sentence instead.
+      { find: /^@\/lib\/meetingProvider$/, replacement: `${demo}/meetingProvider.js` },
       { find: /^@\/demo\//, replacement: `${demo}/` },
       { find: /^@\//, replacement: `${app}/` },
     ],

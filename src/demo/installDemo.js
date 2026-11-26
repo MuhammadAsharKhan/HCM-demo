@@ -1,15 +1,14 @@
-// Wires the demo adapter onto the shared axios instance. This repository is the
-// demo, so main.jsx imports it on every build; the real client build never
-// contains this module.
-import http from "@/api/http";
-import { demoAdapter } from "./mockApi.js";
+// Installs the demo before the first screen asks for data: the seed exists, the
+// demo's own HTTP client is in place (it never leaves the page), and the safety
+// net is armed for any stray fetch or XHR.
+import demoHttp from "./httpClient.js";
 import { getDemoDb } from "./store.js";
+import { installDemoNetworkGuard } from "./networkGuard.js";
 
 export const installDemoApi = () => {
-  // Seed the browser storage before the first request so every screen has data.
   getDemoDb();
-  http.defaults.adapter = demoAdapter;
+  installDemoNetworkGuard();
   // A visible marker for the QA harness and for the curious.
   window.__HCM_DEMO__ = true;
-  return http;
+  return demoHttp;
 };

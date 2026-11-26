@@ -114,5 +114,9 @@ test("the demo never ships a service worker or a cookie", () => {
   const main = readFileSync(`${root}src/main.jsx`, "utf8");
   assert.ok(!/document\.cookie/.test(main));
   const shim = readFileSync(`${root}src/app/api/http.js`, "utf8");
-  assert.ok(/withCredentials: false/.test(shim));
+  // The demo client goes straight to the in-browser mock: no axios, no base URL
+  // and no transport that could reach a server.
+  assert.ok(/demoHttp/.test(shim));
+  assert.ok(!/from\s+["']axios["']/.test(shim));
+  assert.ok(!/baseURL|withCredentials:\s*true|XMLHttpRequest/.test(shim));
 });

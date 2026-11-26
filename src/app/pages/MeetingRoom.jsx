@@ -108,7 +108,8 @@ export default function MeetingRoom() {
     loadMeetingProvider(data.appId)
       .then((Provider) => {
         if (disposed) return;
-        const api = new Provider("8x8.vc", {
+        // The demo provider rejects before this line; no real domain is used.
+        const api = new Provider("demo.invalid", {
           roomName: data.roomName,
           jwt: data.jwt,
           parentNode: containerRef.current,
