@@ -123,7 +123,7 @@ export const buildPayslipPdf = ({
   subtitle = "",
 }) => {
   const arabic = language === "ar";
-  const currency = payslip.currency || company.currency || "GBP";
+  const currency = payslip.currency || company.currency || "USD";
   const operations = [];
 
   // Watermark first so every other mark sits on top of it.

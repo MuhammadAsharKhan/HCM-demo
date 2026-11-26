@@ -1,17 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { Check, Copy, RotateCcw, Settings } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import { cn } from "@/lib/cn";
 import {
+  DEMO_DEFAULT_CURRENCY,
   DEMO_MODE,
   DEMO_REGIONS,
   demoRegionUrl,
+  readDemoCurrency,
   readDemoRegion,
   rememberDemoRegion,
 } from "@/demo/demoMode.js";
+import { useAuth } from "@/hooks/useAuth";
 import { tr } from "@/i18n/translate";
 
 const PANEL_WIDTH = 272;
@@ -26,6 +30,9 @@ export default function DemoTools({ variant = "icon", className }) {
   const [open, setOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [region, setRegion] = useState(readDemoRegion);
+  const { user, company } = useAuth();
+  const currency =
+    company?.currency || readDemoCurrency() || DEMO_DEFAULT_CURRENCY;
   const [position, setPosition] = useState(null);
   const [resetting, setResetting] = useState(false);
   const triggerRef = useRef(null);
@@ -200,6 +207,28 @@ export default function DemoTools({ variant = "icon", className }) {
                 </button>
               );
             })}
+
+            <div className="my-1 h-px bg-line" />
+
+            <div className="px-2.5 py-1">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
+                {tr("Currency")}
+              </p>
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <span className="text-[13.5px] font-semibold text-text">
+                  {currency}
+                </span>
+                {user?.role === "admin" ? (
+                  <Link
+                    to="/admin/organization"
+                    onClick={() => setOpen(false)}
+                    className="text-[12.5px] text-link hover:underline"
+                  >
+                    {tr("Organization")}
+                  </Link>
+                ) : null}
+              </div>
+            </div>
 
             <div className="my-1 h-px bg-line" />
 

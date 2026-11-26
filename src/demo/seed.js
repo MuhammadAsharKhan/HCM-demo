@@ -654,6 +654,9 @@ const buildSeed = (regionId, now) => {
       month,
       status,
       currency: company.currency,
+      // The sample bank-transfer file belongs to the Gulf story, not to a
+      // currency: with USD as the base it must not disappear.
+      demoBankTransfer: profile.id === "gulf",
       payDate,
       presetName: profile.payroll.presetName,
       ruleVersion: 1,

@@ -301,7 +301,7 @@ export default function PayrollRun() {
             load: () =>
               payslips.length ? downloadPayrollSummary(run.id, run.month) : null,
           },
-          ...(run.currency === "AED"
+          ...(run.demoBankTransfer
             ? [
                 {
                   label: tr("Sample bank transfer file (illustrative format)"),

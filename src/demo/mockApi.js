@@ -35,10 +35,15 @@ import {
   todayIso,
   unauthorized,
 } from "./mockShared.js";
-import { demoRoleEmails, readDemoRegion } from "./demoMode.js";
+import {
+  clearDemoCurrency,
+  demoRoleEmails,
+  isDemoCurrency,
+  readDemoRegion,
+} from "./demoMode.js";
 import { createDemoSeed } from "./seed.js";
 import { attachYearToDate, computePayrollMonth } from "./payrollEngine.js";
-import { roundMoney, sumMoney } from "./money.js";
+import { decimalsFor, roundMoney, sumMoney } from "./money.js";
 import { parseCsv } from "./files/csv.js";
 import {
   IMPORT_COLUMNS,
@@ -404,6 +409,14 @@ route("get", "/support", null, () => ok(supportView()));
 route("get", "/settings", ["admin", "hr"], () => ok({ settings: settingsView() }));
 route("patch", "/settings", ["admin"], (ctx) => {
   const body = ctx.body ?? {};
+  if (body.currency !== undefined) {
+    const code = String(body.currency ?? "").toUpperCase();
+    if (!isDemoCurrency(code)) {
+      throw badRequest("That currency is not supported");
+    }
+    body.currency = code;
+  }
+  const previousCurrency = db().company.currency;
   const map = {
     companyName: "name",
     nationalIdLabel: "nationalIdLabel",
@@ -432,6 +445,21 @@ route("patch", "/settings", ["admin"], (ctx) => {
   }
   if (!db().settings) db().settings = {};
   Object.assign(db().settings, body);
+
+  // The real app only changes the label and the formatting; it never converts
+  // a stored amount. The demo mirrors that and also relabels its illustrative
+  // history, so every screen and file agrees with the chosen currency. The URL
+  // preset is dropped here: an explicit save is the choice that lasts.
+  if (db().company.currency !== previousCurrency) {
+    const currency = db().company.currency;
+    for (const employee of db().employees) employee.salaryCurrency = currency;
+    for (const payslip of db().payslips) {
+      payslip.currency = currency;
+      payslip.decimals = decimalsFor(currency);
+    }
+    for (const run of db().payrollRuns) run.currency = currency;
+  }
+  clearDemoCurrency();
   save();
   return ok({ settings: settingsView() });
 });
@@ -1950,6 +1978,7 @@ route("post", "/payroll/runs", ["admin", "hr"], (ctx) => {
     month,
     status: "draft",
     currency: db().company.currency,
+    demoBankTransfer: db().region === "gulf",
     payDate: `${month}-28`,
     presetName: db().payrollSettings.presetName,
     ruleVersion: db().payrollSettings.ruleVersion,

@@ -442,11 +442,20 @@ export const formatMoney = (value, options = {}) => {
   const currency = options.currency || formatting.currency;
   if (!currency) return formatNumber(value);
 
+  // Some ICU builds report zero decimals for PKR; the stored data and the real
+  // server use two, so the demo keeps that answer explicit.
+  const digits =
+    options.minimumFractionDigits === undefined &&
+    String(currency).toUpperCase() === "PKR"
+      ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+      : {};
+
   try {
     const formatted = new Intl.NumberFormat(localeOption(), {
       style: "currency",
       currency,
       currencyDisplay: options.display || formatting.currencyDisplay || "code",
+      ...digits,
       ...options,
     }).format(Number(value) || 0);
     return isolateBidi(noBreakSpaces(formatted));
@@ -476,7 +485,8 @@ export const formatCompactMoney = (value) => {
   const scaled = new Intl.NumberFormat(localeOption(), {
     maximumFractionDigits: 1,
   }).format(amount / scale.divisor);
-  const text = `${scaled}${scale.en}${currency ? ` ${currency}` : ""}`;
+  const scaleLabel = getActiveLanguage() === "ar" ? scale.ar : scale.en;
+  const text = `${scaled}${scaleLabel}${currency ? ` ${currency}` : ""}`;
   return isolateBidi(noBreakSpaces(text));
 };
 

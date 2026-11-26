@@ -4,8 +4,12 @@
 import demoHttp from "./httpClient.js";
 import { getDemoDb } from "./store.js";
 import { installDemoNetworkGuard } from "./networkGuard.js";
+import { absorbDemoCurrencyOption } from "./demoMode.js";
 
 export const installDemoApi = () => {
+  // ?currency=AED is read before the first seed, so the first screen already
+  // shows the requested currency.
+  absorbDemoCurrencyOption();
   getDemoDb();
   installDemoNetworkGuard();
   // A visible marker for the QA harness and for the curious.

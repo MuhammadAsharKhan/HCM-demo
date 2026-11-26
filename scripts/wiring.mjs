@@ -280,6 +280,34 @@ export const patches = [
     replace: `      if (model.status === "rejected") {\n        // The demo stubs face matching, so the modal shows the demo sentence.\n        fail("unsupported", getErrorMessage(model.reason));\n        return;\n      }`,
   },
 
+  /* --------------------------------------- compact money in the right script */
+  // Arabic scale words were defined but the English letter was printed. Use the
+  // active language's word so "2.5 مليون KWD" reads correctly.
+  {
+    file: "lib/format.js",
+    find: `  const text = \`${scaled}${scale.en}${currency ? \` ${currency}\` : ""}\`;`,
+    replace: `  const scaleLabel = getActiveLanguage() === "ar" ? scale.ar : scale.en;\n  const text = \`${scaled}${scaleLabel}${currency ? \` ${currency}\` : ""}\`;`,
+  },
+
+  /* ------------------------------------------- two decimals for a rupee */
+  // Some ICU builds report zero decimals for PKR. The real data stores two, so
+  // the demo's formatter states that instead of dropping the cents.
+  {
+    file: "lib/format.js",
+    find: `      currencyDisplay: options.display || formatting.currencyDisplay || "code",\n      ...options,`,
+    replace: `      currencyDisplay: options.display || formatting.currencyDisplay || "code",\n      // Some ICU builds report zero decimals for PKR; the stored data uses two.\n      ...(options.minimumFractionDigits === undefined &&\n      String(currency).toUpperCase() === "PKR"\n        ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }\n        : {}),\n      ...options,`,
+  },
+
+  /* ------------------------------------------ sample bank file by region */
+  // MAIN shows the sample bank file only for an AED company. The demo starts
+  // every company in USD, and this file belongs to the Gulf story, so the mock
+  // marks the run instead of the screen hard-coding a currency.
+  {
+    file: "pages/PayrollRun.jsx",
+    find: `          ...(run.currency === "AED"`,
+    replace: `          ...(run.demoBankTransfer`,
+  },
+
   /* --------------------------------------------------- no external meeting */
   // The demo never joins a real provider; the domain is dead code behind the
   // demo's rejected meeting provider, but no real host belongs in the bundle.

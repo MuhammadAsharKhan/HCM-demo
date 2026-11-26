@@ -298,8 +298,8 @@ test("the payroll register matches the payslips row for row", () => {
 
   file.rows.forEach((row, index) => {
     const payslip = payslips[index];
-    assert.equal(row[netIndex], moneyForFile(payslip.netPay, "GBP"));
-    assert.equal(row[grossIndex], moneyForFile(payslip.gross, "GBP"));
+    assert.equal(row[netIndex], moneyForFile(payslip.netPay, "USD"));
+    assert.equal(row[grossIndex], moneyForFile(payslip.gross, "USD"));
     assert.equal(row[currencyIndex], payslip.currency);
     near(numberOf(row[grossIndex]) - numberOf(row[totalIndex]), numberOf(row[netIndex]));
   });
@@ -320,7 +320,7 @@ test("the department summary adds up to the run totals", () => {
   const sum = (index) =>
     roundMoney(
       rows.reduce((value, row) => value + numberOf(row[index]), 0),
-      "AED"
+      "USD"
     );
 
   near(sum(header.indexOf("employees")), run.totals.employees);
@@ -373,14 +373,14 @@ test("the payslip PDF opens, carries the watermark and the real amounts", () => 
     company: db.company,
     region: "gulf",
     language: "en",
-    subtitle: "AED · demo company",
+    subtitle: "USD · demo company",
   });
   const pdf = latin1(english.bytes);
   assert.equal(pdf.slice(0, 8), "%PDF-1.7");
   assert.ok(pdf.includes("DEMO - SAMPLE DATA"));
   assert.ok(pdf.includes("Not a payroll record"));
-  assert.ok(pdf.includes(moneyDisplay(payslip.netPay, "AED")));
-  assert.ok(pdf.includes(moneyDisplay(payslip.gross, "AED")));
+  assert.ok(pdf.includes(moneyDisplay(payslip.netPay, "USD")));
+  assert.ok(pdf.includes(moneyDisplay(payslip.gross, "USD")));
   assert.ok(pdf.includes(payslip.snapshot.employeeName));
   assert.ok(pdf.includes("Employee: EMP-05"));
   assert.ok(pdf.trimEnd().endsWith("%%EOF"));

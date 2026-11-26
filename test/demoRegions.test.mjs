@@ -44,7 +44,7 @@ const signIn = (role) =>
 const profiles = {
   west: {
     company: "Aldgate & Finch",
-    currency: "GBP",
+    currency: "USD",
     weekend: [6, 0],
     timezone: "Europe/London",
     domain: "aldgate-finch.demo",
@@ -52,7 +52,7 @@ const profiles = {
   },
   gulf: {
     company: "Cedar & Dune Consulting",
-    currency: "AED",
+    currency: "USD",
     weekend: [5, 6],
     timezone: "Asia/Dubai",
     domain: "cedar-dune.demo",

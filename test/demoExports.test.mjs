@@ -184,9 +184,9 @@ test("the register and summary downloads match the run on screen", async () => {
   assert.equal(
     moneyForFile(
       Number(summaryRows[summaryRows.length - 1][summaryRows[0].indexOf("net")]),
-      "AED"
+      "USD"
     ),
-    moneyForFile(run.totals.net, "AED")
+    moneyForFile(run.totals.net, "USD")
   );
 
   const bank = await fileOf("get", `/payroll/runs/${run.id}/bank-file`);

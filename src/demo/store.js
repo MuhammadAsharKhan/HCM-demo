@@ -4,7 +4,9 @@ import {
   DEMO_SCHEMA_VERSION,
   DEMO_SESSION_KEY,
   DEMO_STORAGE_KEY,
+  clearDemoCurrency,
   clearDemoHints,
+  readDemoCurrency,
   readDemoRegion,
 } from "./demoMode.js";
 import { createDemoSeed, demoSeedId } from "./seed.js";
@@ -62,12 +64,34 @@ const readStored = (region) => {
   }
 };
 
-export const getDemoDb = (region = readDemoRegion(safeStorage())) => {
-  if (caches.has(region)) return caches.get(region);
-  const data = readStored(region) || createDemoSeed(region);
-  caches.set(region, data);
-  persist(region);
+// A URL preset, or a currency already chosen for this browser session, is
+// applied to the loaded data without converting a single amount: the demo
+// relabels and reformats, exactly like the real app. It is applied after the
+// first seed is persisted, so merely opening ?currency=AED does not rewrite the
+// stored profile; an explicit settings save does.
+const applyCurrency = (data) => {
+  const currency = readDemoCurrency();
+  if (!currency) return data;
+  data.company.currency = currency;
+  for (const employee of data.employees ?? []) {
+    employee.salaryCurrency = currency;
+  }
+  for (const payslip of data.payslips ?? []) {
+    payslip.currency = currency;
+  }
+  for (const run of data.payrollRuns ?? []) {
+    run.currency = currency;
+  }
   return data;
+};
+
+export const getDemoDb = (region = readDemoRegion(safeStorage())) => {
+  if (!caches.has(region)) {
+    const data = readStored(region) || createDemoSeed(region);
+    caches.set(region, data);
+    persist(region);
+  }
+  return applyCurrency(caches.get(region));
 };
 
 export const saveDemoDb = (region = readDemoRegion(safeStorage())) => {
@@ -113,6 +137,7 @@ export const resetDemoData = (region = readDemoRegion(safeStorage())) => {
   const data = createDemoSeed(region);
   caches.set(region, data);
   persist(region);
+  clearDemoCurrency();
   clearDemoSession();
   // A reset returns the demo to its first-run state, so the one-time role hint
   // is shown again on the next sign-in.

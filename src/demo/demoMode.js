@@ -165,3 +165,111 @@ export const demoRoleEmails = (region = readDemoRegion()) => {
 export const DEMO_STORAGE_KEY = "demo:hcm.v1";
 export const DEMO_SESSION_KEY = "demo:session";
 export const DEMO_SCHEMA_VERSION = 2;
+
+// Money starts in USD in both regions. The region still chooses the company,
+// people, weekend and the rest of the sample data; it no longer chooses money.
+export const DEMO_DEFAULT_CURRENCY = "USD";
+export const DEMO_CURRENCY_KEY = "demo:currency";
+// The codes the demo promises to support even when the browser's ICU list is
+// narrow. Everything else Intl names is accepted too, exactly like the real
+// app's currency picker.
+export const DEMO_CURRENCIES = [
+  "USD",
+  "EUR",
+  "GBP",
+  "AED",
+  "SAR",
+  "QAR",
+  "KWD",
+  "BHD",
+  "OMR",
+  "PKR",
+  "INR",
+];
+
+const currencyCodes = (() => {
+  const codes = new Set(DEMO_CURRENCIES);
+  try {
+    for (const code of Intl.supportedValuesOf("currency")) codes.add(code);
+  } catch {
+    // The guaranteed list above is enough for an older browser.
+  }
+  return codes;
+})();
+
+export const isDemoCurrency = (value) =>
+  currencyCodes.has(String(value ?? "").trim().toUpperCase());
+
+// A URL option (?currency=AED) presets the currency for this visit. An unknown
+// code is ignored, exactly like an unknown region.
+export const currencyFromSearch = (search) => {
+  try {
+    const value = new URLSearchParams(String(search || "")).get("currency") ?? "";
+    return isDemoCurrency(value) ? value.toUpperCase() : "";
+  } catch {
+    return "";
+  }
+};
+
+export const readDemoCurrency = (storage = browserStorage(), search) => {
+  const fromUrl = currencyFromSearch(search === undefined ? browserSearch() : search);
+  if (fromUrl) {
+    try {
+      storage?.setItem(DEMO_CURRENCY_KEY, fromUrl);
+    } catch {
+      // A blocked storage still lets this page use the URL's currency.
+    }
+    return fromUrl;
+  }
+  let stored = "";
+  try {
+    stored = storage?.getItem(DEMO_CURRENCY_KEY) ?? "";
+  } catch {
+    stored = "";
+  }
+  return isDemoCurrency(stored) ? stored.toUpperCase() : "";
+};
+
+export const rememberDemoCurrency = (currency, storage = browserStorage()) => {
+  const code = String(currency ?? "").toUpperCase();
+  if (!isDemoCurrency(code)) return "";
+  try {
+    storage?.setItem(DEMO_CURRENCY_KEY, code);
+  } catch {
+    // The choice still applies to this page load.
+  }
+  return code;
+};
+
+export const clearDemoCurrency = (storage = browserStorage()) => {
+  try {
+    storage?.removeItem(DEMO_CURRENCY_KEY);
+  } catch {
+    // Nothing was stored.
+  }
+};
+
+// Consume ?currency= once: remember it for this browser session and take it out
+// of the address bar, so a later settings save is not overwritten by the link.
+export const absorbDemoCurrencyOption = (
+  storage = browserStorage(),
+  search = browserSearch()
+) => {
+  const fromUrl = currencyFromSearch(search);
+  if (!fromUrl) return readDemoCurrency(storage, search);
+  rememberDemoCurrency(fromUrl, storage);
+  if (typeof window !== "undefined" && window.history?.replaceState) {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("currency");
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${url.pathname}${url.search}${url.hash}`
+      );
+    } catch {
+      // Keeping the parameter is harmless; the visit still uses this currency.
+    }
+  }
+  return fromUrl;
+};
