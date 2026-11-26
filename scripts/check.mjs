@@ -304,7 +304,11 @@ if (!CHROME) {
 // reloads and still sees the change, then signs out.
 if (CHROME && existsSync(dist)) {
   const puppeteer = (await import("puppeteer-core")).default;
-  const { runDemoFlow } = await import("./demoFlow.mjs");
+  const {
+    runCurrencyFlow,
+    runCurrencyUrlOption,
+    runDemoFlow,
+  } = await import("./demoFlow.mjs");
   const { server, port } = await serve();
   const browser = await puppeteer.launch({
     executablePath: CHROME,
@@ -339,6 +343,53 @@ if (CHROME && existsSync(dist)) {
       String(flow.guard.fetch).includes("DEMO_UNSUPPORTED") && flow.guard.xhr === "blocked",
       "the safety net blocks a fetch and an XHR to another origin",
       JSON.stringify(flow.guard)
+    );
+
+    // Currency: USD by default, then AED and KWD through the real settings
+    // control, carried into the dashboard, a run, a PDF and a CSV, in both
+    // languages and widths and in both themes.
+    const currency = await runCurrencyFlow({ origin: `http://127.0.0.1:${port}`, browser });
+    for (const scenario of currency.results) {
+      const passed =
+        !scenario.error &&
+        scenario.defaults &&
+        scenario.noStale &&
+        scenario.setAed &&
+        scenario.aed &&
+        scenario.setKwd &&
+        scenario.kwd &&
+        scenario.tools &&
+        scenario.arabic &&
+        scenario.phone &&
+        scenario.dark &&
+        scenario.english;
+      record(
+        passed,
+                    `${scenario.region}: USD default, AED and KWD in dashboard, run, PDF and CSV (AR/EN, 375/1280, light/dark); no stale codes`,
+        scenario.error ??
+          `default ${scenario.defaultDetail}; AED ${scenario.aedDetail}; KWD ${scenario.kwdDetail}; ${scenario.phoneDetail ?? ""}; stale=${scenario.staleDetail || "none"}; menu=${scenario.tools}`
+      );
+    }
+    record(
+      currency.blocked.length === 0,
+      "changing currency never reaches another host",
+      currency.blocked.slice(0, 3).join(" | ")
+    );
+    record(
+      currency.errors.length === 0,
+      "the currency flow has no failed request or console error",
+      currency.errors.slice(0, 3).join(" | ")
+    );
+    const urlOption = await runCurrencyUrlOption({
+      origin: `http://127.0.0.1:${port}`,
+      browser,
+    });
+    record(
+      urlOption.ok &&
+        !urlOption.address.includes("currency=") &&
+        urlOption.errors.length === 0,
+      "?currency=AED presets the visit and leaves the address bar",
+      `${urlOption.detail}; address=${urlOption.address || "(empty)"}`
     );
   } finally {
     await browser.close();

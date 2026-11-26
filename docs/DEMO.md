@@ -19,6 +19,39 @@ origin, logs it in development, and answers with the demo's own sentence
 a documentation link, and drives the production build with every request
 outside the page blocked, for both regions and all three roles.
 
+## Currency
+
+Both demo regions start in **USD**. The region chooses the company, people,
+weekend and sample data; it no longer chooses money. Money can be changed in
+**Organization → Regional and money → Currency**, using the real app's own
+control and its full `Intl` currency list.
+
+What the real app does when an admin changes the company currency: it writes
+only `company.currency` (and display preferences). It **does not convert** any
+stored amount. Salaries, payslips and payroll runs keep their numbers; a
+payslip PDF keeps the currency stored on that payslip, and a new run picks up
+the new company currency. The real server refuses a currency change once a
+payroll run is finalized (`updateCompanySettings` in
+`server/src/services/settingsService.js`), because a final run must not be
+relabelled retroactively; the settings screen says “Changing currency does not
+convert salaries already entered.”
+
+The demo mirrors the relabel-and-reformat behaviour: every number stays
+exactly as stored. Because its payroll history is illustrative and has no legal
+meaning, the demo does not carry the finalized-run lock, and it relabels its
+sample payslips and runs at the same time so every screen, PDF and CSV agrees
+with the chosen currency. Nothing converts and no exchange rate is used.
+
+`?currency=AED` (any supported code) presets the currency for that visit;
+an unknown code is ignored. The choice is remembered for the browser session,
+“Reset demo data” returns to USD, and an explicit settings save persists the
+chosen currency under the `demo:` keys. The Demo tools menu shows the current
+currency and, for an admin, a link to the settings screen.
+
+The shared formatter takes each currency's decimals from `Intl` (two by
+default, three for KWD, BHD and OMR). In Arabic the amount and its ISO code are
+one isolated, no-break run, so RTL cannot separate them.
+
 The source of truth for both languages is `src/demo/unavailable.js`; this page
 mirrors it. Each sentence says what the live product would do in that spot.
 
