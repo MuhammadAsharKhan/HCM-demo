@@ -7,7 +7,7 @@ import {
   clearDemoHints,
   readDemoRegion,
 } from "./demoMode.js";
-import { createDemoSeed } from "./seed.js";
+import { createDemoSeed, demoSeedId } from "./seed.js";
 
 // The browser keeps one cached database per region; tests reset this map.
 let caches = new Map();
@@ -53,6 +53,9 @@ const readStored = (region) => {
     const parsed = JSON.parse(raw);
     if (parsed?.version !== DEMO_SCHEMA_VERSION) return null;
     if (parsed?.region !== region) return null;
+    // Data written by an older build is replaced, never mixed with the current
+    // seed: its role addresses, people and settings may no longer match.
+    if (parsed?.seedId !== demoSeedId(region)) return null;
     return parsed;
   } catch {
     return null;

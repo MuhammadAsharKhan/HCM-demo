@@ -841,6 +841,11 @@ const buildSeed = (regionId, now) => {
 
   return {
     version: DEMO_SCHEMA_VERSION,
+    // Any change to the seed's inputs (company, role addresses, profile data)
+    // changes this id, so a database written by an older build is replaced
+    // instead of being trusted. Bumping the schema version is no longer the
+    // only way to invalidate stored demo data.
+    seedId: demoSeedId(profile.id),
     region: profile.id,
     seededAt: new Date().toISOString(),
     company,
@@ -976,6 +981,26 @@ const buildSeed = (regionId, now) => {
     ],
   };
 };
+
+// A stable id for the seed's definition. It never includes the current date, so
+// a reload keeps the stored data; only a change to the inputs re-seeds.
+const fingerprint = (text) => {
+  let hash = 5381;
+  for (let index = 0; index < text.length; index += 1) {
+    hash = ((hash << 5) + hash + text.charCodeAt(index)) | 0;
+  }
+  return (hash >>> 0).toString(16);
+};
+
+export const demoSeedId = (region = "west") =>
+  fingerprint(
+    JSON.stringify({
+      version: DEMO_SCHEMA_VERSION,
+      region,
+      emails: demoRoleEmails(region),
+      profile: demoProfile(region),
+    })
+  );
 
 export const createDemoSeed = (region = "west", now = new Date()) =>
   buildSeed(region, now);

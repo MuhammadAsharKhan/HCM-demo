@@ -35,6 +35,8 @@ import {
   todayIso,
   unauthorized,
 } from "./mockShared.js";
+import { demoRoleEmails, readDemoRegion } from "./demoMode.js";
+import { createDemoSeed } from "./seed.js";
 import { attachYearToDate, computePayrollMonth } from "./payrollEngine.js";
 import { roundMoney, sumMoney } from "./money.js";
 import { parseCsv } from "./files/csv.js";
@@ -304,9 +306,34 @@ const match = (method, path) => {
 
 // ---- auth
 
+// The role buttons sign in with the demo address for their role. If the stored
+// database came from an older build and no longer carries that account, the
+// account is rebuilt from the current seed instead of failing the sign-in. The
+// password is never checked: there is no server and no real credential.
+const demoRoleForEmail = (email) => {
+  const match = Object.entries(demoRoleEmails()).find(
+    ([, address]) => address.toLowerCase() === email
+  );
+  return match?.[0] ?? "";
+};
+
+const repairDemoUser = (email) => {
+  const role = demoRoleForEmail(email);
+  if (!role) return null;
+  const fresh = createDemoSeed(readDemoRegion()).users.find(
+    (item) => item.role === role
+  );
+  if (!fresh) return null;
+  db().users = [...db().users.filter((item) => item.role !== role), fresh];
+  save();
+  return fresh;
+};
+
 route("post", "/auth/login", null, (ctx) => {
   const email = String(ctx.body?.email ?? "").toLowerCase();
-  const user = db().users.find((item) => item.email.toLowerCase() === email);
+  const user =
+    db().users.find((item) => item.email.toLowerCase() === email) ??
+    repairDemoUser(email);
   if (!user) {
     const error = new Error("Email or password is incorrect.");
     error.status = 401;

@@ -473,6 +473,46 @@ test("every unavailable sentence is short, friendly and bilingual", () => {
   }
 });
 
+test("stored data from an older seed is replaced, never trusted", () => {
+  const localStorage = memoryStorage();
+  setDemoStorage(localStorage);
+  readDemoRegion(localStorage, "?region=west");
+  const key = "demo:hcm.v1.west";
+  localStorage.setItem(
+    key,
+    JSON.stringify({
+      version: 2,
+      region: "west",
+      company: { name: "Old" },
+      users: [{ role: "admin", email: "admin@hcm.demo" }],
+      employees: [],
+    })
+  );
+
+  const fresh = getDemoDb("west");
+  assert.match(fresh.company.name, /Aldgate/);
+  assert.ok(fresh.users.some((user) => user.email === demoRoleEmails("west").admin));
+  assert.ok(fresh.seedId);
+});
+
+test("a demo role still signs in when its stored account is missing", async () => {
+  const localStorage = memoryStorage();
+  setDemoStorage(localStorage);
+  readDemoRegion(localStorage, "?region=west");
+  const db = getDemoDb("west");
+  // Keep a current-looking database but drop the Admin account, the way a
+  // partially stale browser could.
+  db.users = db.users.filter((user) => user.role !== "admin");
+
+  const session = await handleDemoRequest({
+    method: "post",
+    url: "/auth/login",
+    data: { email: demoRoleEmails("west").admin, password: "demo-only-no-password" },
+  });
+  assert.equal(session.data.user.role, "admin");
+  assert.equal(getDemoDb("west").users.filter((user) => user.role === "admin").length, 1);
+});
+
 test("reset restores the sample data and signs out", async () => {
   await signIn("admin");
   await dataOf("post", "/announcements", {
