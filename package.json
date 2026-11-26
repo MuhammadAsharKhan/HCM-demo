@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Standalone demo of the People Workspace: the real UI, sample data in the browser, no backend.",
   "engines": {
-    "node": ">=20"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "vite",

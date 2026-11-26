@@ -53,6 +53,10 @@ const missingModules = apiModules.filter(
 );
 record(missingModules.length === 0, "every recorded API module is in the synced app", missingModules.join(", "));
 
+// A Windows checkout resolves `@/Components/ui/Button` to the real file; the
+// Linux builder behind the deployment does not. Fail here instead of there.
+runNode(["scripts/import-case.mjs"], "imports resolve with Linux case sensitivity");
+
 /* ---------------------------------------------------------------- 2. bundle */
 if (!process.argv.includes("--skip-build")) {
   runNode([resolve(root, "node_modules", "vite", "bin", "vite.js"), "build"], "build");
