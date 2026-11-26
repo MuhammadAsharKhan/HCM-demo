@@ -2657,7 +2657,7 @@ const platformOverview = () => {
       appVersion: "demo",
       nodeVersion: "browser",
       uptimeSeconds: 0,
-      clientIp: "127.0.0.1",
+      clientIp: "203.0.113.24",
       lastBackup: { reported: false, reason: "The demo has no server data." },
       checks: [
         { key: "database", label: "Database", ready: true, detail: "localStorage" },

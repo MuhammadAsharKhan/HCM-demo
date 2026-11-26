@@ -975,7 +975,7 @@ const buildSeed = (regionId, now) => {
         lastUsedAt: new Date().toISOString(),
         expiresAt: addDays(today, 20).toISOString(),
         userAgent: "Demo browser",
-        ip: "127.0.0.1",
+        ip: "203.0.113.24",
         current: true,
       },
     ],
