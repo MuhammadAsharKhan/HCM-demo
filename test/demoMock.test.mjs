@@ -428,6 +428,28 @@ test("backend-only features answer with a friendly reason", async () => {
   assert.ok(!/status|axios|request failed/i.test(message), message);
 });
 
+test("face enrolment follows the company toggle and answers with the demo sentence", async () => {
+  resetDemoData();
+  await signIn("hr");
+  const off = await dataOf("get", "/attendance/face/status");
+  assert.equal(off.available, false);
+
+  getDemoDb().company.faceRecognitionEnabled = true;
+  const on = await dataOf("get", "/attendance/face/status");
+  assert.equal(on.available, true);
+  assert.equal(on.enabled, true);
+
+  await assert.rejects(
+    () => call("post", "/attendance/face/enroll", { template: [0.1, 0.2] }),
+    (failure) => {
+      assert.equal(failure.body.code, "DEMO_UNSUPPORTED");
+      assert.equal(failure.body.message, UNAVAILABLE.faceEnrol.en);
+      return true;
+    }
+  );
+  getDemoDb().company.faceRecognitionEnabled = false;
+});
+
 test("every unavailable sentence is short, friendly and bilingual", () => {
   const entries = Object.entries(UNAVAILABLE);
   assert.ok(entries.length >= 40, `only ${entries.length} messages`);

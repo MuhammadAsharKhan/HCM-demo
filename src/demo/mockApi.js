@@ -1606,14 +1606,21 @@ route("patch", "/attendance/corrections/:id", ["admin", "hr"], (ctx) => {
   return ok({ correction });
 });
 
-const faceStatus = () => ({
-  enabled: false,
-  available: false,
-  required: false,
-  enrolled: false,
-  consent: false,
-  reason: DEMO_UNSUPPORTED_CODE,
-});
+// Face recognition is a live-service feature, but the demo still follows the
+// company toggle: when an Admin turns it on, the screens offer enrolment and
+// the first attempt answers with the demo's friendly sentence instead of
+// loading a model.
+const faceStatus = () => {
+  const enabled = db().company.faceRecognitionEnabled === true;
+  return {
+    enabled,
+    available: enabled,
+    required: false,
+    enrolled: false,
+    consent: false,
+    reason: enabled ? DEMO_UNSUPPORTED_CODE : "DISABLED",
+  };
+};
 route("get", "/attendance/face/status", ["hr", "employee"], () => ok(faceStatus()));
 route("get", "/attendance/face/:employeeId/status", ["admin", "hr"], () => ok(faceStatus()));
 route("post", "/attendance/face/enroll", ["hr", "employee"], () => notAvailable("faceEnrol"));

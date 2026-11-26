@@ -4,10 +4,13 @@
 // stops public/models from being copied, so both survive the next `sync:ui`.
 import { demoUnsupportedError } from "./unavailable.js";
 
-const unavailable = () => {
-  throw demoUnsupportedError("faceModels");
-};
+// The loaders return a rejected promise, exactly like a failed model fetch, so
+// the hooks' allSettled branch shows the friendly sentence instead of raising an
+// unhandled rejection.
+const unavailable = () => Promise.reject(demoUnsupportedError("faceModels"));
 
 export const loadDetector = unavailable;
 export const loadRecognition = unavailable;
-export const detectorOptions = unavailable;
+export const detectorOptions = () => {
+  throw demoUnsupportedError("faceModels");
+};
