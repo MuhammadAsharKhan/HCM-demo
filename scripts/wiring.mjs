@@ -279,4 +279,13 @@ export const patches = [
     find: `      if (model.status === "rejected") {\n        fail(\n          "model",\n          "The face model did not load. Check the connection and try again, or use the normal Check in button."\n        );\n        return;\n      }`,
     replace: `      if (model.status === "rejected") {\n        // The demo stubs face matching, so the modal shows the demo sentence.\n        fail("unsupported", getErrorMessage(model.reason));\n        return;\n      }`,
   },
+
+  /* --------------------------------------------- demo unavailable sentence */
+  // The mock sends the friendly, already-localized sentence for a feature that
+  // needs a backend, so the client must show it instead of the generic key.
+  {
+    file: "lib/errors.js",
+    find: `  if (error?.response?.data?.code === "DEMO_UNSUPPORTED") {\n    return translateFor(language, "errors.DEMO_UNSUPPORTED");\n  }`,
+    replace: `  if (error?.response?.data?.code === "DEMO_UNSUPPORTED") {\n    // The demo sends the friendly sentence in the active language; fall back to\n    // the catalog if an older answer has no message.\n    return (\n      error.response.data.message ||\n      translateFor(language, "errors.DEMO_UNSUPPORTED")\n    );\n  }`,
+  },
 ];

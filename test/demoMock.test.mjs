@@ -16,6 +16,8 @@ import {
   setDemoStorage,
 } from "../src/demo/store.js";
 import { getErrorMessage } from "@/lib/errors.js";
+import { setActiveLanguage } from "@/i18n/translate.js";
+import { UNAVAILABLE } from "../src/demo/unavailable.js";
 
 const memoryStorage = () => {
   const map = new Map();
@@ -393,12 +395,23 @@ test("backend-only features answer with a friendly reason", async () => {
   await signIn("employee");
   await assert.rejects(
     () => call("get", "/leave/requests/leave-1/attachment"),
-    (failure) => failure.body.code === "DEMO_UNSUPPORTED"
+    (failure) => {
+      assert.equal(failure.body.code, "DEMO_UNSUPPORTED");
+      assert.equal(failure.body.message, UNAVAILABLE.leaveAttachment.en);
+      return true;
+    }
   );
+  // The same route answers in Arabic when the page is in Arabic.
+  setActiveLanguage("ar");
   await assert.rejects(
     () => call("post", "/auth/forgot-password", { email: "x@y.z" }),
-    (failure) => failure.body.code === "DEMO_UNSUPPORTED"
+    (failure) => {
+      assert.equal(failure.body.code, "DEMO_UNSUPPORTED");
+      assert.equal(failure.body.message, UNAVAILABLE.forgotPassword.ar);
+      return true;
+    }
   );
+  setActiveLanguage("en");
   // A payslip id that does not exist is a plain 404, not a "needs a backend".
   assert.equal(await statusOf(() => call("get", "/payroll/payslips/payslip-x/pdf")), 404);
 
@@ -407,12 +420,35 @@ test("backend-only features answer with a friendly reason", async () => {
       status: 400,
       data: {
         code: "DEMO_UNSUPPORTED",
-        message: "Not available in the demo — this feature needs a real backend.",
+        message: UNAVAILABLE.leaveAttachment.en,
       },
     },
   });
-  assert.match(message, /not available in the demo/i);
+  assert.equal(message, UNAVAILABLE.leaveAttachment.en);
   assert.ok(!/status|axios|request failed/i.test(message), message);
+});
+
+test("every unavailable sentence is short, friendly and bilingual", () => {
+  const entries = Object.entries(UNAVAILABLE);
+  assert.ok(entries.length >= 40, `only ${entries.length} messages`);
+  for (const [feature, entry] of entries) {
+    for (const language of ["en", "ar"]) {
+      const text = entry[language];
+      assert.ok(
+        typeof text === "string" && text.trim().length > 20,
+        `${feature}.${language} is missing`
+      );
+      assert.ok(
+        text.length <= 180,
+        `${feature}.${language} is too long (${text.length} characters)`
+      );
+      assert.ok(
+        !/\b(error|failed|invalid|unsupported|crash)\b/i.test(text),
+        `${feature}.${language} reads like an error: ${text}`
+      );
+    }
+    assert.notEqual(entry.en, entry.ar, `${feature} has no Arabic wording`);
+  }
 });
 
 test("reset restores the sample data and signs out", async () => {

@@ -2,6 +2,7 @@
 // shaping responses the way the serializers on the server do, and the friendly
 // "not available in the demo" answer for features that need a real backend.
 import { getDemoDb, getDemoSession, saveDemoDb, setDemoSession } from "./store.js";
+import { unavailableMessage } from "./unavailable.js";
 
 export const DEMO_UNSUPPORTED_CODE = "DEMO_UNSUPPORTED";
 
@@ -23,15 +24,14 @@ export const notFound = (message = "Not found") =>
   new DemoHttpError(404, message);
 export const conflict = (message) => new DemoHttpError(409, message);
 
-// The one answer for email, file upload, PDF, camera and AI features. The
-// message text is localized by the client through the errors.DEMO_UNSUPPORTED
-// key, so it never reads like a crash.
-export const notAvailable = () => {
-  throw new DemoHttpError(
-    400,
-    "Not available in the demo — this feature needs a real backend.",
-    { code: DEMO_UNSUPPORTED_CODE }
-  );
+// The one answer for email, file upload, PDF, camera and AI features. Each
+// route names its feature, so the sentence says what the live product would do
+// there; it is already in the page's language and never reads like a crash.
+export const notAvailable = (feature = "") => {
+  throw new DemoHttpError(400, unavailableMessage(feature), {
+    code: DEMO_UNSUPPORTED_CODE,
+    feature,
+  });
 };
 
 export const clone = (value) =>

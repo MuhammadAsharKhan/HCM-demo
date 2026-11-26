@@ -339,17 +339,17 @@ route("post", "/auth/sessions/logout-all", null, () => {
   save();
   return ok({ sessions: clone(db().sessions) });
 });
-route("post", "/auth/change-password", null, () => notAvailable());
-route("post", "/auth/forgot-password", null, () => notAvailable());
-route("post", "/auth/reset-password", null, () => notAvailable());
-route("post", "/auth/2fa/setup", null, () => notAvailable());
-route("post", "/auth/2fa/enable", null, () => notAvailable());
-route("post", "/auth/2fa/disable", null, () => notAvailable());
-route("post", "/auth/2fa/verify", null, () => notAvailable());
-route("post", "/auth/verify-otp", null, () => notAvailable());
+route("post", "/auth/change-password", null, () => notAvailable("changePassword"));
+route("post", "/auth/forgot-password", null, () => notAvailable("forgotPassword"));
+route("post", "/auth/reset-password", null, () => notAvailable("resetPassword"));
+route("post", "/auth/2fa/setup", null, () => notAvailable("twoFactorSetup"));
+route("post", "/auth/2fa/enable", null, () => notAvailable("twoFactorEnable"));
+route("post", "/auth/2fa/disable", null, () => notAvailable("twoFactorDisable"));
+route("post", "/auth/2fa/verify", null, () => notAvailable("twoFactorVerify"));
+route("post", "/auth/verify-otp", null, () => notAvailable("verifyOtp"));
 route("post", "/auth/privacy/accept", null, () => ok(sessionPayload(requireUser())));
-route("get", "/auth/invitation/:token", null, () => notAvailable());
-route("post", "/auth/invitation/accept", null, () => notAvailable());
+route("get", "/auth/invitation/:token", null, () => notAvailable("invitationView"));
+route("post", "/auth/invitation/accept", null, () => notAvailable("invitationAccept"));
 
 // ---- setup / branding / legal / support
 
@@ -364,7 +364,7 @@ route("get", "/setup/status", null, () =>
     },
   })
 );
-route("post", "/setup", null, () => notAvailable());
+route("post", "/setup", null, () => notAvailable("companySetup"));
 route("get", "/company/branding", null, () =>
   ok({ companyName: db().company.name, name: db().company.name })
 );
@@ -899,7 +899,7 @@ route("post", "/employees", ["admin", "hr"], (ctx) => {
   return ok({ employee: serializeEmployeeForRole(requireUser().role, employee, employee.id) });
 });
 
-route("post", "/employees/export-link", ["admin", "hr"], () => notAvailable());
+route("post", "/employees/export-link", ["admin", "hr"], () => notAvailable("employeeExportLink"));
 
 route("get", "/employees/export", ["admin", "hr"], () => csvFile(employeesCsv(db())));
 route("get", "/employees/import/template", ["admin", "hr"], () =>
@@ -1392,8 +1392,8 @@ route("delete", "/holidays/calendars/:id", ["admin"], (ctx) => {
   save();
   return ok({});
 });
-route("get", "/holidays/calendars/:id/template", ["admin"], () => notAvailable());
-route("post", "/holidays/calendars/:id/import", ["admin"], () => notAvailable());
+route("get", "/holidays/calendars/:id/template", ["admin"], () => notAvailable("holidayTemplate"));
+route("post", "/holidays/calendars/:id/import", ["admin"], () => notAvailable("holidayImport"));
 
 // ---- attendance
 
@@ -1616,9 +1616,9 @@ const faceStatus = () => ({
 });
 route("get", "/attendance/face/status", ["hr", "employee"], () => ok(faceStatus()));
 route("get", "/attendance/face/:employeeId/status", ["admin", "hr"], () => ok(faceStatus()));
-route("post", "/attendance/face/enroll", ["hr", "employee"], () => notAvailable());
-route("delete", "/attendance/face/enroll", ["hr", "employee"], () => notAvailable());
-route("delete", "/attendance/face/:employeeId/enroll", ["admin", "hr"], () => notAvailable());
+route("post", "/attendance/face/enroll", ["hr", "employee"], () => notAvailable("faceEnrol"));
+route("delete", "/attendance/face/enroll", ["hr", "employee"], () => notAvailable("faceRemove"));
+route("delete", "/attendance/face/:employeeId/enroll", ["admin", "hr"], () => notAvailable("faceRemove"));
 
 // ---- leave
 
@@ -1755,7 +1755,7 @@ route("patch", "/leave/requests/:id/cancel", ["hr", "employee"], (ctx) => {
   return ok({ request });
 });
 
-route("get", "/leave/requests/:id/attachment", ["admin", "hr", "employee"], () => notAvailable());
+route("get", "/leave/requests/:id/attachment", ["admin", "hr", "employee"], () => notAvailable("leaveAttachment"));
 route("get", "/leave/calendar", ["admin", "hr", "employee"], (ctx) => {
   const from = ctx.query.from || `${todayIso().slice(0, 7)}-01`;
   const to = ctx.query.to || todayIso();
@@ -1782,7 +1782,7 @@ route("get", "/leave/calendar", ["admin", "hr", "employee"], (ctx) => {
 route("get", "/leave/rollover/preview", ["admin"], () =>
   ok({ employees: [], totalDays: 0 })
 );
-route("post", "/leave/rollover/run", ["admin"], () => notAvailable());
+route("post", "/leave/rollover/run", ["admin"], () => notAvailable("leaveRollover"));
 
 // ---- payroll
 
@@ -1887,7 +1887,7 @@ route("get", "/payroll/runs/:id/bank-file", ["admin", "hr"], (ctx) => {
   }
   return runFile(ctx, bankTransferCsv);
 });
-route("get", "/payroll/runs/:id/register.pdf", ["admin", "hr"], () => notAvailable());
+route("get", "/payroll/runs/:id/register.pdf", ["admin", "hr"], () => notAvailable("payrollRegisterPdf"));
 route("post", "/payroll/runs", ["admin", "hr"], (ctx) => {
   const month = ctx.body?.month ?? todayIso().slice(0, 7);
   if (month > todayIso().slice(0, 7)) {
@@ -1999,9 +1999,9 @@ route("get", "/payroll/payslips/:id/pdf", ["admin", "hr", "employee"], async (ct
   return demoFile({ blob: file.blob, filename: file.filename, type: "application/pdf" });
 });
 route("post", "/payroll/payslips/:id/download-link", ["admin", "hr", "employee"], () =>
-  notAvailable()
+  notAvailable("payslipDownloadLink")
 );
-route("get", "/payroll/preview", ["admin", "hr"], () => notAvailable());
+route("get", "/payroll/preview", ["admin", "hr"], () => notAvailable("payrollPreview"));
 route("get", "/payroll/rules", ["admin", "hr"], () =>
   ok({
     settings: clone(db().payrollSettings),
@@ -2044,7 +2044,7 @@ route("post", "/payroll/rules/confirm", ["admin"], () => {
   save();
   return ok({ settings: clone(db().payrollSettings) });
 });
-route("post", "/payroll/rules/import", ["admin"], () => notAvailable());
+route("post", "/payroll/rules/import", ["admin"], () => notAvailable("payrollRulesImport"));
 route("post", "/payroll/rules/preset", ["admin"], (ctx) => {
   if (ctx.body?.presetCode) {
     db().payrollSettings.presetCode = ctx.body.presetCode;
@@ -2180,7 +2180,7 @@ route("post", "/users/:id/reset-2fa", ["admin"], (ctx) => {
   save();
   return ok({ user: userView(user) });
 });
-route("post", "/users/:id/reset-password", ["admin"], () => notAvailable());
+route("post", "/users/:id/reset-password", ["admin"], () => notAvailable("userPasswordReset"));
 
 // ---- profile
 
@@ -2196,12 +2196,12 @@ route("patch", "/me/profile", ["hr", "employee"], (ctx) => {
   save();
   return ok({ employee: serializeEmployeeForRole("employee", employee, employee.id) });
 });
-route("get", "/me/data-export", null, () => notAvailable());
+route("get", "/me/data-export", null, () => notAvailable("myDataExport"));
 
 // ---- employee privacy
 
-route("get", "/employee-privacy/:id/data-export", ["admin"], () => notAvailable());
-route("get", "/employee-privacy/:id/data-export/pdf", ["admin"], () => notAvailable());
+route("get", "/employee-privacy/:id/data-export", ["admin"], () => notAvailable("employeeDataExport"));
+route("get", "/employee-privacy/:id/data-export/pdf", ["admin"], () => notAvailable("employeeDataExportPdf"));
 route("post", "/employee-privacy/:id/erase", ["admin"], (ctx) => {
   const employee = employeeById(ctx.params.id);
   if (!employee) throw notFound("Employee not found");
@@ -2225,7 +2225,7 @@ route("get", "/retention/preview", ["admin"], () =>
     reports: 0,
   })
 );
-route("post", "/retention/run", ["admin"], () => notAvailable());
+route("post", "/retention/run", ["admin"], () => notAvailable("retentionRun"));
 
 // ---- meetings
 
@@ -2391,9 +2391,9 @@ route("post", "/meetings/:id/rsvp", null, (ctx) => {
   save();
   return ok({ meeting: meetingView(meeting, user) });
 });
-route("post", "/meetings/:id/join", null, () => notAvailable());
-route("post", "/meetings/:id/leave", null, () => notAvailable());
-route("get", "/meetings/:id/calendar.ics", null, () => notAvailable());
+route("post", "/meetings/:id/join", null, () => notAvailable("meetingJoin"));
+route("post", "/meetings/:id/leave", null, () => notAvailable("meetingLeave"));
+route("get", "/meetings/:id/calendar.ics", null, () => notAvailable("meetingCalendar"));
 route("get", "/meeting-requests", null, (ctx) => {
   const { slice, pagination } = paginate(db().meetingRequests, ctx.query);
   return ok({ requests: clone(slice), pagination });
@@ -2532,11 +2532,11 @@ route("get", "/ai/status", null, () =>
     code: DEMO_UNSUPPORTED_CODE,
   })
 );
-route("post", "/ai/chat", null, () => notAvailable());
-route("post", "/ai/smart-leave", null, () => notAvailable());
-route("post", "/ai/dashboard-summary", null, () => notAvailable());
-route("get", "/ai/conversations/:uid", null, () => notAvailable());
-route("delete", "/ai/conversations/:uid", null, () => notAvailable());
+route("post", "/ai/chat", null, () => notAvailable("aiChat"));
+route("post", "/ai/smart-leave", null, () => notAvailable("aiSmartLeave"));
+route("post", "/ai/dashboard-summary", null, () => notAvailable("aiDashboardSummary"));
+route("get", "/ai/conversations/:uid", null, () => notAvailable("aiConversation"));
+route("delete", "/ai/conversations/:uid", null, () => notAvailable("aiConversationDelete"));
 
 // ---- vendor console (superadmin)
 
@@ -2668,9 +2668,9 @@ route("patch", "/platform/ai/settings", ["superadmin"], (ctx) => {
   save();
   return ok({ settings: clone(db().platform.ai) });
 });
-route("put", "/platform/ai/keys/:provider", ["superadmin"], () => notAvailable());
-route("delete", "/platform/ai/keys/:provider", ["superadmin"], () => notAvailable());
-route("post", "/platform/ai/test", ["superadmin"], () => notAvailable());
+route("put", "/platform/ai/keys/:provider", ["superadmin"], () => notAvailable("platformAiKeySave"));
+route("delete", "/platform/ai/keys/:provider", ["superadmin"], () => notAvailable("platformAiKeyDelete"));
+route("post", "/platform/ai/test", ["superadmin"], () => notAvailable("platformAiTest"));
 route("get", "/platform/ai/usage", ["superadmin"], (ctx) => {
   const usage = db().platform.aiUsage;
   const days = Number(ctx.query.days ?? 30);
@@ -2680,7 +2680,7 @@ route("get", "/platform/ai/usage", ["superadmin"], (ctx) => {
     byModel: [],
   });
 });
-route("get", "/platform/ai/usage/export", ["superadmin"], () => notAvailable());
+route("get", "/platform/ai/usage/export", ["superadmin"], () => notAvailable("platformAiUsageExport"));
 route("get", "/platform/reports/summary", ["superadmin"], () =>
   ok(platformOverview().reports)
 );
@@ -2721,8 +2721,8 @@ route("delete", "/platform/reports/:id", ["superadmin"], (ctx) => {
   save();
   return ok({});
 });
-route("get", "/platform/reports/:id/screenshot", ["superadmin"], () => notAvailable());
-route("get", "/platform/reports/export", ["superadmin"], () => notAvailable());
+route("get", "/platform/reports/:id/screenshot", ["superadmin"], () => notAvailable("platformReportScreenshot"));
+route("get", "/platform/reports/export", ["superadmin"], () => notAvailable("platformReportExport"));
 route("get", "/platform/support", ["superadmin"], () => ok(supportView()));
 route("patch", "/platform/support", ["superadmin"], (ctx) => {
   Object.assign(db().support, ctx.body ?? {});
@@ -2772,7 +2772,7 @@ route("post", "/platform/notifications/read-all", ["superadmin"], () => {
   save();
   return ok({});
 });
-route("post", "/platform/security/reset-2fa", ["superadmin"], () => notAvailable());
+route("post", "/platform/security/reset-2fa", ["superadmin"], () => notAvailable("platformResetTwoFactor"));
 
 // ---------------------------------------------------------------- dispatch
 

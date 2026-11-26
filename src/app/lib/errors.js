@@ -26,7 +26,12 @@ const localizedError = (error, fallback) => {
   // A demo build answers some features with this code instead of failing. It
   // reads as a plain sentence in both languages.
   if (error?.response?.data?.code === "DEMO_UNSUPPORTED") {
-    return translateFor(language, "errors.DEMO_UNSUPPORTED");
+    // The demo sends the friendly sentence in the active language; fall back to
+    // the catalog if an older answer has no message.
+    return (
+      error.response.data.message ||
+      translateFor(language, "errors.DEMO_UNSUPPORTED")
+    );
   }
 
   if (language !== "ar") {
