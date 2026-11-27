@@ -5,10 +5,12 @@ import Logo from "@/components/brand/Logo";
 import UserMenu from "@/components/layout/UserMenu";
 import { menuGroupsFor } from "@/config/menus";
 import { useAuth } from "@/hooks/useAuth";
+import useBrand from "@/hooks/useBrand";
 import { useI18n } from "@/i18n/I18nProvider";
 import { listLeaveRequests } from "@/api/leave.api";
 import { cn } from "@/lib/cn";
 import { tr } from "@/i18n/translate";
+import { PRODUCT_NAME, isolateProductName } from "@/config/product";
 
 const STORAGE_KEY = "app.sidebar.collapsed";
 
@@ -53,6 +55,7 @@ export default function Sidebar({
   onToggleCollapse,
 }) {
   const { user } = useAuth();
+  const brand = useBrand();
   const { t } = useI18n();
   const { pathname } = useLocation();
   const groups = menuGroupsFor(user?.role);
@@ -104,16 +107,22 @@ export default function Sidebar({
         <NavLink
           to="/dashboard"
           onClick={onNavigate}
-          aria-label={tr("HCM dashboard")}
+          aria-label={`${brand.name} — ${isolateProductName()}`}
           className={cn(
-            "flex min-h-11 min-w-0 items-center rounded-small text-on-ink",
+            "flex min-h-11 min-w-0 items-center gap-2 rounded-small text-on-ink",
             collapsed && "h-11 w-11 justify-center"
           )}
         >
-          {collapsed ? (
-            <Logo variant="mark" size={32} />
-          ) : (
-            <Logo variant="full" size={32} className="text-white" />
+          <Logo variant="mark" size={collapsed ? 32 : 30} />
+          {collapsed ? null : (
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate text-[14.5px] font-semibold leading-tight">
+                {brand.name}
+              </span>
+              <span className="truncate text-[11.5px] leading-tight text-side-ink" dir="ltr">
+                {PRODUCT_NAME}
+              </span>
+            </span>
           )}
         </NavLink>
 

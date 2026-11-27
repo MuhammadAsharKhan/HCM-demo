@@ -442,20 +442,16 @@ export const formatMoney = (value, options = {}) => {
   const currency = options.currency || formatting.currency;
   if (!currency) return formatNumber(value);
 
-  // Some ICU builds report zero decimals for PKR; the stored data and the real
-  // server use two, so the demo keeps that answer explicit.
-  const digits =
-    options.minimumFractionDigits === undefined &&
-    String(currency).toUpperCase() === "PKR"
-      ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
-      : {};
-
   try {
     const formatted = new Intl.NumberFormat(localeOption(), {
       style: "currency",
       currency,
       currencyDisplay: options.display || formatting.currencyDisplay || "code",
-      ...digits,
+      // Some ICU builds report zero decimals for PKR; the stored data uses two.
+      ...(options.minimumFractionDigits === undefined &&
+      String(currency).toUpperCase() === "PKR"
+        ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+        : {}),
       ...options,
     }).format(Number(value) || 0);
     return isolateBidi(noBreakSpaces(formatted));

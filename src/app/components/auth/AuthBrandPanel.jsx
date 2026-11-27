@@ -70,7 +70,13 @@ export default function AuthBrandPanel({ variant = "panel" }) {
         )}
       >
         <div className="flex items-center gap-3">
-          <Logo variant="full" size={38} className="text-white" />
+          {/* The banner is short and the language switcher sits over its end,
+              so the lockup is smaller there than on the desktop panel. */}
+          <Logo
+            variant="full"
+            size={isBanner ? 30 : 38}
+            className="text-white"
+          />
         </div>
 
         <div className={cn("max-w-[520px]", isBanner ? "mt-4" : "mt-auto pb-2")}>

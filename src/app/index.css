@@ -805,7 +805,7 @@ html[dir="rtl"] .rtl-mirror {
   transform: scaleX(-1);
 }
 
-/* The supplied HCM mark keeps its fixed brand colours on every theme. */
+/* The supplied product mark keeps its fixed brand colours on every theme. */
 .logo-tile {
   fill: #2563eb;
 }

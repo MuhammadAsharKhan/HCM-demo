@@ -1,0 +1,34 @@
+# People Workspace
+
+> Human capital management for one company per installation: people records, attendance, leave, payroll, dashboards, meetings and an append-only audit trail, in English and Arabic (RTL).
+
+People Workspace is a private workspace, not a content site. The browser client is a React single-page app served from `https://peopleworkplace-hcm.vercel.app`, and every read and write goes through the Express API at `https://hcm-nmb8.onrender.com/api`. A visitor who is not signed in can read the four pages below and nothing else. Everything past the sign-in screen is company data behind a session cookie and a role check.
+
+## Public pages
+
+- [Home](https://peopleworkplace-hcm.vercel.app/): the entry point; a signed-out visitor is sent to the sign-in screen.
+- [Sign in](https://peopleworkplace-hcm.vercel.app/login): email and password, with optional TOTP second factor and a password reset by email.
+- [Privacy](https://peopleworkplace-hcm.vercel.app/privacy): what the installation stores, who can read it, the retention controls and the data export and erasure routes.
+- [Terms](https://peopleworkplace-hcm.vercel.app/terms): acceptable use for the people using one installation.
+- [Security](https://peopleworkplace-hcm.vercel.app/security): password policy, session handling, audit trail, encryption of face templates and the AI key store.
+
+## Product summary
+
+- **Roles.** Admin owns company settings, organization, HR accounts, audit and payroll finalization. HR owns people, attendance corrections, leave decisions and payroll drafts. Employees see only their own attendance, leave, payslips and profile. A separate Superadmin console belongs to the vendor and answers 403 on every company route.
+- **Attendance.** Check-in and check-out, a month calendar, corrections, an HR board and an optional camera check-in with a server-enforced geofence.
+- **Leave.** Balances, a live preview before applying, approval and rejection with comments, and country-neutral policy rules.
+- **Payroll.** Data-driven rules, monthly drafts, recalculation, Admin finalization, locked payslips, PDF payslips and a CSV register.
+- **Meetings.** Scheduling, employee requests, reminders, ICS files and an embedded 8x8.vc room.
+- **Privacy and security.** Versioned privacy acceptance, JSON and PDF data export, former-employee erasure, TOTP with recovery codes, a session list with revoke, and an append-only audit collection with secrets stripped.
+
+## Not available to agents
+
+- No public API documentation, OpenAPI document, MCP server or agent card. The API is same-origin, cookie-authenticated and rate limited; it is not a public integration surface.
+- No directory, listing, profile or search page reachable without a session. Application routes such as `/employees`, `/attendance`, `/payroll` and `/platform` return the app shell with no data when signed out.
+- No accounts are created by a crawler. Sign-up does not exist: an Admin creates every login, or sends a single-use invitation.
+
+## Notes
+
+- Health check for uptime monitors: `https://hcm-nmb8.onrender.com/api/health`.
+- Language is chosen per browser and stored locally; the same URL serves both English and Arabic, and the document's `lang` and `dir` attributes are set before first paint.
+- Face recognition and the AI assistant are off by default and are enabled per company by an Admin.
