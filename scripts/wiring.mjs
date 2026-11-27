@@ -235,12 +235,12 @@ export const patches = [
   {
     file: "hooks/useDocumentTitle.js",
     find: `import useBrand from "@/hooks/useBrand";\n`,
-    replace: `import useBrand from "@/hooks/useBrand";\nimport { DEMO_MODE } from "@/demo/demoMode.js";\n`,
+    replace: `import useBrand from "@/hooks/useBrand";\nimport { DEMO_MODE } from "@/demo/demoMode.js";\nimport { PRODUCT_NAME } from "@/config/product";\n`,
   },
   {
     file: "hooks/useDocumentTitle.js",
     find: `  useEffect(() => {\n    document.title = title ?`,
-    replace: `  useEffect(() => {\n    if (DEMO_MODE) {\n      // The demo tab always names the company and says that it is a demo. The\n      // page part is the translated page title, never a raw route.\n      const page = title ? tr(title) : "";\n      document.title = page ? \`\${page} · \${name} · Demo\` : \`\${name} · Demo\`;\n      return;\n    }\n    document.title = title ?`,
+    replace: `  useEffect(() => {\n    if (DEMO_MODE) {\n      // The demo tab names the company first, then the product. The\n      // page part is the translated page title, never a raw route.\n      const page = title ? tr(title) : "";\n      document.title = page ? \`\${page} · \${name} · \${PRODUCT_NAME}\` : \`\${name} · \${PRODUCT_NAME}\`;\n      return;\n    }\n    document.title = title ?`,
   },
 
   /* ---------------------------------------------------------- i18n defaults */
@@ -285,8 +285,8 @@ export const patches = [
   // active language's word so "2.5 مليون KWD" reads correctly.
   {
     file: "lib/format.js",
-    find: `  const text = \`${scaled}${scale.en}${currency ? \` ${currency}\` : ""}\`;`,
-    replace: `  const scaleLabel = getActiveLanguage() === "ar" ? scale.ar : scale.en;\n  const text = \`${scaled}${scaleLabel}${currency ? \` ${currency}\` : ""}\`;`,
+    find: '  const text = `${scaled}${scale.en}${currency ? ` ${currency}` : ""}`;',
+    replace: '  const scaleLabel = getActiveLanguage() === "ar" ? scale.ar : scale.en;\n  const text = `${scaled}${scaleLabel}${currency ? ` ${currency}` : ""}`;',
   },
 
   /* ------------------------------------------- two decimals for a rupee */

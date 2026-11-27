@@ -256,7 +256,7 @@ if (!CHROME) {
             .then((node) => node.evaluate((element) => element.innerText))
             .catch(() => "");
           record(
-            banner.includes("Demo with sample data"),
+            banner.includes("People Workspace demo with sample data"),
             `the demo banner renders in ${region}`,
             banner.slice(0, 60)
           );

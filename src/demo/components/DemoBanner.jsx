@@ -35,7 +35,9 @@ export default function DemoBanner() {
       className="relative z-20 flex min-h-0 items-center justify-center gap-1.5 border-b border-line bg-primary-soft px-2 py-1 text-center text-[10.5px] font-medium leading-tight text-text-2 sm:gap-2 sm:px-4 sm:text-[12px]"
     >
       <span className="min-w-0 truncate">
-        {tr("Demo with sample data. Nothing you enter is saved on a server.")}
+        {tr(
+          "People Workspace demo with sample data. Nothing you enter is saved on a server."
+        )}
       </span>
       <button
         type="button"

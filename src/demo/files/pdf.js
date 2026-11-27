@@ -370,7 +370,7 @@ export const writePdf = ({ pages, arabic = false }) => {
     "0000000000 65535 f ",
     ...offsets.map((value) => `${String(value).padStart(10, "0")} 00000 n `),
     "trailer",
-    `<< /Size ${objects.length + 1} /Root ${catalogId} 0 R /Info << /Producer (HCM demo) /Title (Demo payslip) >> >>`,
+    `<< /Size ${objects.length + 1} /Root ${catalogId} 0 R /Info << /Producer (People Workspace demo) /Title (Demo payslip) >> >>`,
     "startxref",
     String(xrefOffset),
     "%%EOF",
