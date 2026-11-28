@@ -3,28 +3,12 @@ const COUNTRY_CODES =
     " "
   );
 
-const LOCALE_VALUES = [
-  "en-US",
-  "en-GB",
-  "en-PK",
-  "en-AE",
-  "ar-AE",
-  "ar-SA",
-  "ur-PK",
-  "de-DE",
-  "fr-FR",
-  "es-ES",
-  "pt-BR",
-  "it-IT",
-  "nl-NL",
-  "tr-TR",
-  "ja-JP",
-  "ko-KR",
-  "zh-CN",
-  "hi-IN",
-  "bn-BD",
-  "id-ID",
-];
+// The product ships English and Arabic only, so the company's language list is
+// limited to their regional formatting variants. A browser in any other
+// language is ignored instead of adding an option the UI cannot render.
+const LOCALE_VALUES = ["en-US", "en-GB", "en-PK", "en-AE", "ar-AE", "ar-SA"];
+
+const SUPPORTED_LOCALE = /^(en|ar)(-|$)/i;
 
 import { getActiveLanguage } from "../i18n/translate.js";
 
@@ -60,7 +44,13 @@ export const countryOptions = (locale) => {
 
 export const localeOptions = () => {
   const browser = typeof navigator !== "undefined" ? navigator.language : "";
-  const values = [...new Set([browser, ...LOCALE_VALUES].filter(Boolean))];
+  const values = [
+    ...new Set(
+      [browser, ...LOCALE_VALUES].filter(
+        (value) => value && SUPPORTED_LOCALE.test(value)
+      )
+    ),
+  ];
   const names = displayNames(uiLocale(), "language");
   return values.map((value) => ({
     value,

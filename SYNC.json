@@ -1,9 +1,9 @@
 {
   "mainPath": "D:/Projects/WORK/PROJECT/HCM",
-  "mainCommit": "147216c2d4e6b4c80ca113ec0182775762e77bbe",
-  "syncedAt": "2026-11-28T10:02:51.949Z",
+  "mainCommit": "3e08ba567fb23d06c5d82cc6a83f49ce334c673f",
+  "syncedAt": "2026-11-28T10:27:08.542Z",
   "fileCount": 276,
-  "hash": "924ed3a54acb43b429957a2b7c824cedc3cb2f4a8c7d26459998a683c2943cdf",
+  "hash": "f22b842b7290ac55783db8d1a86423c7ccfaa5f0689bc9034f27525189844323",
   "wiring": {
     "patches": 52,
     "files": [
