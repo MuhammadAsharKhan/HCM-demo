@@ -174,7 +174,7 @@ export default function AdminDashboard({
           value={data?.presentToday ?? 0}
           tag={
             isOffDay
-              ? data?.todayOffLabel || tr("Off day")
+              ? tr(data?.todayOffLabel || "Off day")
               : `${data?.presentPercent ?? 0}%`
           }
           tagTone={isOffDay ? "neutral" : "success"}
