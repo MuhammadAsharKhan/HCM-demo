@@ -9,7 +9,7 @@ const FEATURES = [
   { icon: Wallet, key: "Payslips you can download" },
 ];
 
-export default function AuthBrandPanel({ variant = "panel" }) {
+export default function AuthBrandPanel({ variant = "panel", controls }) {
   const isBanner = variant === "banner";
 
   return (
@@ -78,14 +78,22 @@ export default function AuthBrandPanel({ variant = "panel" }) {
             <Logo
               variant="mark"
               size={30}
-              className="text-white min-[360px]:hidden"
+              className="text-white min-[380px]:hidden"
             />
           ) : null}
           <Logo
             variant="full"
             size={isBanner ? 30 : 38}
-            className={cn("text-white", isBanner && "hidden min-[360px]:block")}
+            className={cn("text-white", isBanner && "hidden min-[380px]:block")}
           />
+
+          {/* Language and theme travel with the banner instead of floating
+              over it, so the row keeps its gutter at every width. */}
+          {isBanner && controls ? (
+            <div className="ms-auto flex shrink-0 items-center gap-2">
+              {controls}
+            </div>
+          ) : null}
         </div>
 
         <div className={cn("max-w-[520px]", isBanner ? "mt-4" : "mt-auto pb-2")}>
