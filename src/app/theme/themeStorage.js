@@ -78,9 +78,15 @@ export const applyTheme = (resolvedTheme) => {
 
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    const channels = getComputedStyle(root).getPropertyValue("--background").trim();
-    if (channels) {
-      meta.setAttribute("content", `rgb(${channels.split(/\s+/).join(", ")})`);
+    // Light keeps the brand blue declared by the manifest and index.html; dark
+    // keeps the dark surface so the browser chrome does not glow.
+    if (dark) {
+      const channels = getComputedStyle(root).getPropertyValue("--background").trim();
+      if (channels) {
+        meta.setAttribute("content", `rgb(${channels.split(/\s+/).join(", ")})`);
+        return;
+      }
     }
+    meta.setAttribute("content", "#2457F5");
   }
 };

@@ -113,13 +113,17 @@ export default function Sidebar({
             collapsed && "h-11 w-11 justify-center"
           )}
         >
-          <Logo variant="mark" size={collapsed ? 32 : 30} />
+          <Logo
+            variant="mark"
+            size={collapsed ? 32 : 30}
+            decorative={!collapsed}
+          />
           {collapsed ? null : (
             <span className="flex min-w-0 flex-col">
               <span className="truncate text-[14.5px] font-semibold leading-tight">
                 {brand.name}
               </span>
-              <span className="truncate text-[11.5px] leading-tight text-side-ink" dir="ltr">
+              <span className="truncate text-[12px] leading-tight text-side-ink" dir="ltr">
                 {PRODUCT_NAME}
               </span>
             </span>

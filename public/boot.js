@@ -31,7 +31,9 @@
     root.style.colorScheme = theme;
     window.__themeBoot = theme;
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", theme === "dark" ? "#0A1120" : "#F3F5F9");
+    // Light is the brand blue that the manifest also declares; dark stays the
+    // app's dark surface so the browser chrome does not glow.
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#0A1120" : "#2457F5");
   } catch {
     // Blocked storage: light, and the app keeps working without persistence.
     root.classList.remove("dark");

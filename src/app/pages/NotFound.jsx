@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import Logo from "@/components/brand/Logo";
 import AppShell from "@/components/layout/AppShell";
 import PlatformShell from "@/components/platform/PlatformShell";
 import Button from "@/components/ui/Button";
@@ -32,7 +33,14 @@ export default function NotFound() {
   const { user } = useAuth();
   const body = <NotFoundBody />;
 
-  if (!user) return body;
+  if (!user) {
+    return (
+      <div className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center px-6">
+        <Logo variant="full" size={30} className="mb-6" />
+        {body}
+      </div>
+    );
+  }
   if (user.role === "superadmin") return <PlatformShell>{body}</PlatformShell>;
   return <AppShell notFound>{body}</AppShell>;
 }

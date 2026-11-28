@@ -805,9 +805,10 @@ html[dir="rtl"] .rtl-mirror {
   transform: scaleX(-1);
 }
 
-/* The supplied product mark keeps its fixed brand colours on every theme. */
+/* The supplied product mark keeps its fixed brand colours on every theme.
+   #2457F5 is the brand blue of the artwork and of the installed-app manifest. */
 .logo-tile {
-  fill: #2563eb;
+  fill: #2457f5;
 }
 
 .logo-glyph {

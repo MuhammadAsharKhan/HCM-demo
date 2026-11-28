@@ -11,7 +11,7 @@ export default function PageLoading({ label = "Loading", className }) {
         className
       )}
     >
-      <Logo variant="mark" size={30} />
+      <Logo variant="mark" size={30} decorative />
       <BarsLoader size={30} />
       <span className="sr-only">{label}</span>
     </div>
