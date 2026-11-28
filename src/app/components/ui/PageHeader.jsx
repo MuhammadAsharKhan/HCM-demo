@@ -27,8 +27,13 @@ export default function PageHeader({
         ) : null}
       </div>
 
+      {/* On a phone the actions take their own row. Beside the title they were
+          sized to their content, so a field given w-full stayed as narrow as
+          its own text and its popover inherited that width. */}
       {actions ? (
-        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          {actions}
+        </div>
       ) : null}
     </div>
   );
