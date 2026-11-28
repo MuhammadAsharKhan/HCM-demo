@@ -34,7 +34,7 @@ export default function SampleDownloads({ title, description, downloads = [] }) 
     <Card className="border-dashed p-4">
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-sm font-medium">{title ?? tr("Sample downloads")}</p>
-        <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary">
+        <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary">
           {tr("Sample data")}
         </span>
       </div>

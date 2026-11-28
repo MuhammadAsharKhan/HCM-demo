@@ -73,21 +73,39 @@ export default function AttendanceCalendar({
 
   const counts = days.reduce(
     (totals, day) => {
-      if (day.status === "present" || day.status === "late") totals.present += 1;
+      if (day.status === "present") totals.present += 1;
       if (day.status === "late") totals.late += 1;
       if (day.status === "half_day") totals.halfDay += 1;
       if (day.status === "absent") totals.absent += 1;
       if (day.status === "on_leave") totals.onLeave += 1;
-      if (["present", "late", "half_day", "absent"].includes(day.status)) {
-        totals.expected += 1;
+      if (day.status === "missing_checkout") totals.missingCheckout += 1;
+      if (
+        ["present", "late", "half_day", "absent", "missing_checkout"].includes(
+          day.status
+        )
+      ) {
+        totals.rateBase += 1;
       }
       return totals;
     },
-    { present: 0, late: 0, halfDay: 0, absent: 0, onLeave: 0, expected: 0 }
+    {
+      present: 0,
+      late: 0,
+      halfDay: 0,
+      absent: 0,
+      onLeave: 0,
+      missingCheckout: 0,
+      rateBase: 0,
+    }
   );
 
+  // Same formula as the server summary (attendanceCalc), so this bar cannot
+  // contradict the summary card above it: a half day counts half, a missing
+  // check-out counts as attended, and leave or a day off stays out of the base.
+  const attended =
+    counts.present + counts.late + counts.missingCheckout + counts.halfDay * 0.5;
   const attendanceRate =
-    counts.expected > 0 ? Math.round((counts.present / counts.expected) * 100) : 0;
+    counts.rateBase > 0 ? Math.round((attended / counts.rateBase) * 100) : 0;
 
   return (
     <div className="space-y-4">
@@ -116,8 +134,12 @@ export default function AttendanceCalendar({
         ))}
       </div>
 
-      <div className="rounded-card bg-surface p-2 sm:p-4">
-        <div className="mb-2 grid grid-cols-7 gap-1">
+      {/* At 320px seven columns leave about 41px each. The card borrows 8px
+          of the page gutter, drops the column gap and keeps a hairline
+          padding, and the day tile is inset inside its cell, so the target
+          stays at least 40×44 even when the browser reserves a scrollbar. */}
+      <div className="-mx-2 rounded-card bg-surface p-1 sm:mx-0 sm:p-4">
+        <div className="mb-2 grid grid-cols-7 gap-0 sm:gap-1">
           {weekdayHeaders.map((weekday, index) => (
             <div
               key={`${weekday}-${index}`}
@@ -128,7 +150,7 @@ export default function AttendanceCalendar({
           ))}
         </div>
 
-        <div className="grid grid-cols-7 gap-0.5 sm:gap-1">
+        <div className="grid grid-cols-7 gap-0 sm:gap-1">
           {Array.from({ length: blanks }).map((_, index) => (
             <div key={`blank-${index}`} aria-hidden="true" />
           ))}
@@ -139,9 +161,7 @@ export default function AttendanceCalendar({
             const isOff = day.status === "off" || day.status === "not_employed";
             const isEmpty = day.status === "future" || day.status === "not_employed";
 
-            const classes = cn(
-              "relative flex flex-col items-center justify-center rounded-[12px]",
-              isPhone ? "h-11" : "h-14 items-start justify-start px-1.5 pt-1.5",
+            const tileClasses = cn(
               "transition-[background-color] duration-150",
               isOff ? "bg-calendar-stripes" : "bg-mist",
               isToday && "outline outline-2 outline-primary",
@@ -149,8 +169,23 @@ export default function AttendanceCalendar({
               isEmpty && "bg-transparent"
             );
 
+            const classes = cn(
+              "relative",
+              isPhone
+                ? "flex h-11 w-full p-0.5"
+                : cn(
+                    "flex h-14 flex-col items-start justify-start rounded-[12px] px-1.5 pt-1.5",
+                    tileClasses
+                  )
+            );
+
             const content = isPhone ? (
-              <>
+              <span
+                className={cn(
+                  "flex h-full w-full flex-col items-center justify-center rounded-[10px]",
+                  tileClasses
+                )}
+              >
                 <span
                   className={cn(
                     "font-display text-[13px] font-semibold tabular-nums",
@@ -167,7 +202,7 @@ export default function AttendanceCalendar({
                     isEmpty && "opacity-0"
                   )}
                 />
-              </>
+              </span>
             ) : (
               <>
                 <span

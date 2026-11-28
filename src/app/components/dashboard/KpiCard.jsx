@@ -38,7 +38,7 @@ export default function KpiCard({
             aria-hidden="true"
           />
         ) : null}
-        <span>{label}</span>
+        <span className="min-w-0 break-words">{label}</span>
       </div>
 
       {loading ? (

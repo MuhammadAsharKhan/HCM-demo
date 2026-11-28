@@ -100,6 +100,7 @@ export default function MyAttendance() {
             <MonthInput
               label={tr("Month")}
               value={month}
+              max={deviceMonth()}
               onChange={(event) => setMonth(event.target.value)}
             />
           </div>

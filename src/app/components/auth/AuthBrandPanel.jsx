@@ -71,11 +71,20 @@ export default function AuthBrandPanel({ variant = "panel" }) {
       >
         <div className="flex items-center gap-3">
           {/* The banner is short and the language switcher sits over its end,
-              so the lockup is smaller there than on the desktop panel. */}
+              so the lockup is smaller there than on the desktop panel. On the
+              narrowest phones even that lockup runs under the switcher, so the
+              banner keeps only the mark there and the panel keeps the name. */}
+          {isBanner ? (
+            <Logo
+              variant="mark"
+              size={30}
+              className="text-white min-[360px]:hidden"
+            />
+          ) : null}
           <Logo
             variant="full"
             size={isBanner ? 30 : 38}
-            className="text-white"
+            className={cn("text-white", isBanner && "hidden min-[360px]:block")}
           />
         </div>
 

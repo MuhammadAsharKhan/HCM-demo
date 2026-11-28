@@ -4,7 +4,7 @@ import StatusBadge from "@/components/ui/StatusBadge";
 import AttendanceSummary from "@/components/attendance/AttendanceSummary";
 import { useCompanyTimeZone } from "@/context/CompanyTimeContext";
 import { describeFaceMatch } from "@/lib/faceMatch";
-import { formatDate } from "@/lib/format";
+import { formatDate, monthIso } from "@/lib/format";
 import { formatClock, formatHours, weekdayLabel } from "@/lib/time";
 import { tr } from "@/i18n/translate";
 
@@ -79,6 +79,7 @@ export default function EmployeeAttendanceTab({ attendance, month, onMonthChange
         <MonthInput
           label={tr("Month")}
           value={month}
+          max={monthIso()}
           onChange={(event) => onMonthChange(event.target.value)}
         />
       </div>

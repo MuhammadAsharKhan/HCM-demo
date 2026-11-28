@@ -148,12 +148,17 @@ const attendanceMonth = (employeeId, month) => {
     0
   );
   const expectedDays = days.filter((day) => day.isWorkingDay).length;
-  const present = count("present") + count("late") + count("half_day") + count("missing_checkout");
+  // Mirrors the server contract: present is that status only, and the rate is
+  // a 0..1 ratio so the shared percent helper is not multiplied twice.
+  const attended =
+    count("present") + count("late") + count("missing_checkout") + count("half_day") * 0.5;
+  const rateBase =
+    count("present") + count("late") + count("half_day") + count("absent") + count("missing_checkout");
   return {
     month,
     days,
     summary: {
-      present,
+      present: count("present"),
       late: count("late"),
       halfDay: count("half_day"),
       absent: count("absent"),
@@ -164,7 +169,7 @@ const attendanceMonth = (employeeId, month) => {
       workedMinutes: worked,
       overtimeMinutes: overtime,
       lateCount: count("late"),
-      attendanceRate: expectedDays ? Math.round((present / expectedDays) * 1000) / 10 : 100,
+      attendanceRate: rateBase ? Math.round((attended / rateBase) * 10000) / 10000 : 0,
     },
   };
 };
@@ -1589,10 +1594,11 @@ route("get", "/attendance/board", ["admin", "hr"], (ctx) => {
     future: rows.filter((row) => row.status === "future").length,
     attendanceRate: 0,
   };
-  const worked = summary.total - summary.off - summary.future;
-  summary.attendanceRate = worked
-    ? Math.round(((summary.present + summary.late + summary.half_day) / worked) * 1000) / 10
-    : 0;
+  const attended =
+    summary.present + summary.late + summary.missing_checkout + summary.half_day * 0.5;
+  const expected =
+    summary.present + summary.late + summary.half_day + summary.absent + summary.missing_checkout;
+  summary.attendanceRate = expected ? Math.round((attended / expected) * 10000) / 10000 : 0;
   const { slice, pagination } = paginate(rows, { ...ctx.query, limit: ctx.query.limit || 50 });
   return ok({
     date: params.to,

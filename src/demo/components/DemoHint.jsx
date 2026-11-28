@@ -48,7 +48,7 @@ export default function DemoHint() {
         onClick={dismiss}
         aria-label={tr("Dismiss")}
         title={tr("Dismiss")}
-        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-pill text-muted hover:bg-hover hover:text-text"
+        className="-my-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-pill text-muted hover:bg-hover hover:text-text"
       >
         <X className="h-3.5 w-3.5" aria-hidden="true" />
       </button>

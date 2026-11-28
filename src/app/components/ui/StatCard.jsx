@@ -17,7 +17,9 @@ export default function StatCard({
           <p className="text-[12.5px] font-[550] text-muted">{label}</p>
           <p
             className={cn(
-              "mt-2 truncate font-display text-[30px] font-[650] leading-[1.15] tabular-nums tracking-[-0.025em] text-text",
+              // A long value ("131h 22m", a large amount) wraps instead of
+              // clipping its tail in a half-width card on a 320px phone.
+              "mt-2 break-words font-display text-[30px] font-[650] leading-[1.15] tabular-nums tracking-[-0.025em] text-text",
               valueClassName
             )}
           >

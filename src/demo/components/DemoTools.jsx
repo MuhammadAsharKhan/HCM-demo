@@ -161,7 +161,7 @@ export default function DemoTools({ variant = "icon", className }) {
         aria-label={tr("Demo tools")}
         title={tr("Demo tools")}
         className={cn(
-          "flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-hover hover:text-text",
+          "flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-hover hover:text-text",
           className
         )}
       >

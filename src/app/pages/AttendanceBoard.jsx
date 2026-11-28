@@ -421,6 +421,7 @@ export default function AttendanceBoard() {
                   label={tr("Date")}
                   className="h-11"
                   value={date}
+                  max={todayIso()}
                   onChange={(event) => {
                     setDate(event.target.value);
                     setPage(1);

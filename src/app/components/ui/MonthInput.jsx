@@ -41,6 +41,7 @@ const MonthInput = forwardRef(function MonthInput(
     id,
     value,
     onChange,
+    max,
     disabled = false,
     placeholder = "Choose a month",
     ...props
@@ -52,6 +53,14 @@ const MonthInput = forwardRef(function MonthInput(
 
   const selected = useMemo(() => parseMonth(value), [value]);
   const today = useMemo(nowParts, []);
+
+  // A month after max holds no data yet (next month's attendance, a future
+  // payroll month), so the panel disables it instead of opening an empty grid
+  // the page cannot explain. One comparable number keeps the check short.
+  const maxIndex = useMemo(() => {
+    const parts = parseMonth(max);
+    return parts ? parts.y * 12 + (parts.m - 1) : null;
+  }, [max]);
 
   const [open, setOpen] = useState(false);
   const [year, setYear] = useState(today.y);
@@ -144,13 +153,16 @@ const MonthInput = forwardRef(function MonthInput(
           </span>
         </button>
 
+        {/* The panel takes the width of the field it belongs to instead of a
+            fixed 320px, which on a 320px phone would hang past the viewport
+            edge and cut off the last month column. */}
         {open ? (
           <div
             ref={panelRef}
             role="dialog"
             aria-label={tr("Choose a month")}
             onKeyDown={handleKeyDown}
-            className="animate-pop-in absolute start-0 top-full z-50 mt-1.5 w-[320px] max-w-[calc(100vw-2rem)] rounded-card border border-line bg-surface p-3"
+            className="animate-pop-in absolute start-0 top-full z-50 mt-1.5 w-full rounded-card border border-line bg-surface p-3 sm:w-[320px]"
           >
             <div className="mb-2 flex items-center justify-between">
               <p className="font-display text-sm font-bold text-text">{year}</p>
@@ -167,7 +179,8 @@ const MonthInput = forwardRef(function MonthInput(
                   type="button"
                   onClick={() => setYear((current) => current + 1)}
                   aria-label={tr("Next year")}
-                  className="flex h-10 w-10 items-center justify-center rounded-small text-text-2 hover:bg-primary-soft"
+                  disabled={maxIndex !== null && (year + 1) * 12 > maxIndex}
+                  className="flex h-10 w-10 items-center justify-center rounded-small text-text-2 hover:bg-primary-soft disabled:cursor-not-allowed disabled:text-muted/40 disabled:hover:bg-transparent"
                 >
                   <ChevronRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
                 </button>
@@ -181,18 +194,23 @@ const MonthInput = forwardRef(function MonthInput(
                 const isSelected =
                   selected?.y === year && selected?.m === monthNumber;
                 const isCurrent = today.y === year && today.m === monthNumber;
+                const isFuture =
+                  maxIndex !== null && year * 12 + monthNumber - 1 > maxIndex;
 
                 return (
                   <button
                     key={month}
                     type="button"
                     onClick={() => commit(monthNumber)}
+                    disabled={isFuture}
                     aria-label={`${monthName(monthNumber)} ${year}`}
                     className={cn(
                       "relative flex h-11 items-center justify-center rounded-[10px] font-display text-[13.5px] font-semibold",
-                      isSelected
-                        ? "bg-brand-gradient text-on-primary"
-                        : "text-text hover:bg-primary-soft"
+                      isFuture
+                        ? "cursor-not-allowed text-muted/40"
+                        : isSelected
+                          ? "bg-brand-gradient text-on-primary"
+                          : "text-text hover:bg-primary-soft"
                     )}
                   >
                     {month}
