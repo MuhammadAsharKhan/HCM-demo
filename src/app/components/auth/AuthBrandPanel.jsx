@@ -50,14 +50,15 @@ export default function AuthBrandPanel({ variant = "panel", controls }) {
         />
       </div>
 
-      {/* The company tile sits in the lower-right corner, clear of the copy. */}
+      {/* The company tile sits in the lower end corner, clear of the copy.
+          Logical insets keep it on the far side from the copy in RTL too. */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute z-0 opacity-[0.14]"
         style={
           isBanner
-            ? { right: "-18px", bottom: "-18px" }
-            : { right: "-24px", bottom: "4%" }
+            ? { insetInlineEnd: "-18px", bottom: "-18px" }
+            : { insetInlineEnd: "-24px", bottom: "4%" }
         }
       >
         <Logo variant="mark" size={isBanner ? 116 : 220} />
@@ -70,10 +71,11 @@ export default function AuthBrandPanel({ variant = "panel", controls }) {
         )}
       >
         <div className="flex items-center gap-3">
-          {/* The banner is short and the language switcher sits over its end,
-              so the lockup is smaller there than on the desktop panel. On the
-              narrowest phones even that lockup runs under the switcher, so the
-              banner keeps only the mark there and the panel keeps the name. */}
+          {/* The banner is short, and its top row also holds the language and
+              theme controls, so the lockup is smaller there than on the
+              desktop panel. On the narrowest phones even that lockup would
+              meet the controls, so the banner keeps only the mark there and
+              the panel keeps the name. */}
           {isBanner ? (
             <Logo
               variant="mark"
@@ -106,7 +108,12 @@ export default function AuthBrandPanel({ variant = "panel", controls }) {
                 ? "text-[16px] leading-[1.4] sm:text-[20px]"
                 : "text-[46px]"
             )}
-            style={{ lineHeight: 1.05, letterSpacing: "-0.03em" }}
+            // The tight display leading belongs to the big desktop headline.
+            // On the banner it would squeeze Arabic, whose ascenders sit well
+            // above a 1.05 line box, so the banner keeps its leading-[1.4].
+            style={
+              isBanner ? undefined : { lineHeight: 1.05, letterSpacing: "-0.03em" }
+            }
           > {tr("People, attendance and payroll in one place.")} </h1>
 
           {isBanner ? null : (
