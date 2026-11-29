@@ -240,7 +240,8 @@ for (const relPath of [...app.written, ...pub.written].sort()) {
 }
 
 const sync = {
-  mainPath: mainPath.split(sep).join("/"),
+  // Relative to this repo, so a public SYNC.json never records the machine layout.
+  mainPath: relative(root, mainPath).split(sep).join("/") || ".",
   mainCommit,
   syncedAt: new Date().toISOString(),
   fileCount: app.written.length + pub.written.length,
