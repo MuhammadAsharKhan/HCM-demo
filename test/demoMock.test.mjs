@@ -17,7 +17,7 @@ import {
 } from "../src/demo/store.js";
 import { getErrorMessage } from "@/lib/errors.js";
 import { setActiveLanguage } from "@/i18n/translate.js";
-import { UNAVAILABLE } from "../src/demo/unavailable.js";
+import { UNAVAILABLE, unavailableMessage } from "../src/demo/unavailable.js";
 
 const memoryStorage = () => {
   const map = new Map();
@@ -390,14 +390,15 @@ test("organisation deletes work, or explain why the row is still used", async ()
   assert.ok(!getDemoDb().holidays.some((item) => item.id === holiday.id));
 });
 
-test("backend-only features answer with a friendly reason", async () => {
+test("demo-only features answer with a friendly reason", async () => {
   resetDemoData();
   await signIn("employee");
   await assert.rejects(
     () => call("get", "/leave/requests/leave-1/attachment"),
     (failure) => {
       assert.equal(failure.body.code, "DEMO_UNSUPPORTED");
-      assert.equal(failure.body.message, UNAVAILABLE.leaveAttachment.en);
+      assert.equal(failure.body.message, unavailableMessage("leaveAttachment"));
+      assert.match(failure.body.message, /^This is the demo version\./);
       return true;
     }
   );
@@ -407,7 +408,8 @@ test("backend-only features answer with a friendly reason", async () => {
     () => call("post", "/auth/forgot-password", { email: "x@y.z" }),
     (failure) => {
       assert.equal(failure.body.code, "DEMO_UNSUPPORTED");
-      assert.equal(failure.body.message, UNAVAILABLE.forgotPassword.ar);
+      assert.equal(failure.body.message, unavailableMessage("forgotPassword"));
+      assert.match(failure.body.message, /^هذه نسخة تجريبية\./);
       return true;
     }
   );
@@ -420,11 +422,11 @@ test("backend-only features answer with a friendly reason", async () => {
       status: 400,
       data: {
         code: "DEMO_UNSUPPORTED",
-        message: UNAVAILABLE.leaveAttachment.en,
+        message: unavailableMessage("leaveAttachment"),
       },
     },
   });
-  assert.equal(message, UNAVAILABLE.leaveAttachment.en);
+  assert.equal(message, unavailableMessage("leaveAttachment"));
   assert.ok(!/status|axios|request failed/i.test(message), message);
 });
 
@@ -443,7 +445,7 @@ test("face enrolment follows the company toggle and answers with the demo senten
     () => call("post", "/attendance/face/enroll", { template: [0.1, 0.2] }),
     (failure) => {
       assert.equal(failure.body.code, "DEMO_UNSUPPORTED");
-      assert.equal(failure.body.message, UNAVAILABLE.faceEnrol.en);
+      assert.equal(failure.body.message, unavailableMessage("faceEnrol"));
       return true;
     }
   );

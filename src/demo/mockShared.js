@@ -1,6 +1,6 @@
 // Everything the demo mock needs to answer a request: reading the stored data,
 // shaping responses the way the serializers on the server do, and the friendly
-// "not available in the demo" answer for features that need a real backend.
+// "this is the demo version" answer for features only the full product has.
 import { getDemoDb, getDemoSession, saveDemoDb, setDemoSession } from "./store.js";
 import { unavailableMessage } from "./unavailable.js";
 
@@ -17,15 +17,15 @@ class DemoHttpError extends Error {
 export const badRequest = (message, errors) =>
   new DemoHttpError(400, message, errors ? { errors } : {});
 export const unauthorized = () =>
-  new DemoHttpError(401, "Your session has expired. Sign in again.");
-export const forbidden = (message = "Forbidden") =>
+  new DemoHttpError(401, "The demo session ended. Sign in again.");
+export const forbidden = (message = "This demo role does not have permission for that.") =>
   new DemoHttpError(403, message);
-export const notFound = (message = "Not found") =>
+export const notFound = (message = "That record is not in the demo data.") =>
   new DemoHttpError(404, message);
 export const conflict = (message) => new DemoHttpError(409, message);
 
 // The one answer for email, file upload, PDF, camera and AI features. Each
-// route names its feature, so the sentence says what the live product would do
+// route names its feature, so the sentence says what the full product does
 // there; it is already in the page's language and never reads like a crash.
 export const notAvailable = (feature = "") => {
   throw new DemoHttpError(400, unavailableMessage(feature), {

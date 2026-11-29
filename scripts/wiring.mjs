@@ -325,4 +325,105 @@ export const patches = [
     find: `  if (error?.response?.data?.code === "DEMO_UNSUPPORTED") {\n    return translateFor(language, "errors.DEMO_UNSUPPORTED");\n  }`,
     replace: `  if (error?.response?.data?.code === "DEMO_UNSUPPORTED") {\n    // The demo sends the friendly sentence in the active language; fall back to\n    // the catalog if an older answer has no message.\n    return (\n      error.response.data.message ||\n      translateFor(language, "errors.DEMO_UNSUPPORTED")\n    );\n  }`,
   },
+
+  /* ------------------------------------------------ demo error sentences */
+  // The demo has no server, so a network or unexpected failure reads as a demo
+  // limit instead of "cannot reach the server".
+  {
+    file: "lib/errors.js",
+    find: `const NETWORK_MESSAGE = "Cannot reach the server. Check your connection and try again.";\nconst RATE_LIMIT_MESSAGE = "Too many requests. Try again in a minute.";\nconst UNEXPECTED_MESSAGE =\n  "Something went wrong on our side. Please try again. If it keeps happening, report a problem.";`,
+    replace: `const NETWORK_MESSAGE =\n  "This is the demo version. The full product includes this feature.";\nconst RATE_LIMIT_MESSAGE = "Too many requests. Try again in a minute.";\nconst UNEXPECTED_MESSAGE =\n  "This is the demo version. The full product includes this feature.";`,
+  },
+  {
+    file: "lib/errors.js",
+    find: `export const getErrorMessage = (error, fallback = "Something went wrong. Try again.") =>`,
+    replace: `export const getErrorMessage = (\n  error,\n  fallback = "This is the demo version. The full product includes this feature."\n) =>`,
+  },
+
+  /* ---------------------------------------------- demo assistant wording */
+  // The assistant is a full-product feature; "try again later" would promise a
+  // retry that can never work here.
+  {
+    file: "lib/aiCopy.js",
+    find: `export const ASSISTANT_UNAVAILABLE =\n  "The assistant is not available right now. Please try again later.";\nexport const ASSISTANT_UNAVAILABLE_HINT =\n  "You can keep using every other part of your workspace.";`,
+    replace: `export const ASSISTANT_UNAVAILABLE =\n  "The assistant is part of the full product. This demo shows the rest of your workspace.";\nexport const ASSISTANT_UNAVAILABLE_HINT =\n  "Everything else in the demo works as usual.";`,
+  },
+  {
+    file: "lib/aiCopy.js",
+    find: `export const SMART_LEAVE_UNAVAILABLE =\n  "The assistant is not available right now.";`,
+    replace: `export const SMART_LEAVE_UNAVAILABLE =\n  "The assistant is part of the full product, so leave suggestions are not in this demo.";`,
+  },
+
+  /* ------------------------------------------------ hard-coded error lines */
+  // Two screens print their own failure line; no demo screen should tell the
+  // visitor to check a connection that the demo never uses.
+  {
+    file: "components/SetupGate.jsx",
+    find: `          message="Cannot reach the server. Try again."`,
+    replace: `          message="This is the demo version. The full product includes this feature."`,
+  },
+  {
+    file: "components/ui/Showcase.jsx",
+    find: `          message="Check your connection and try again."`,
+    replace: `          message="This is the demo version. The full product includes this feature."`,
+  },
+
+  /* ------------------------------------------------ demo locale sentences */
+  // Locale files are copied, not generated, so every demo replacement needs a
+  // patch here or the next sync:ui restores the backend wording.
+  {
+    file: "i18n/locales/en.json",
+    find: `    "somethingWentWrong": "Something went wrong. Try again.",\n    "networkError": "Cannot reach the server. Check your connection and try again.",\n    "tooManyRequests": "Too many requests. Try again in a minute.",\n    "genericError": "Something went wrong on our side. Please try again. If it keeps happening, report a problem."`,
+    replace: `    "somethingWentWrong": "This is the demo version. The full product includes this feature.",\n    "networkError": "This is the demo version. The full product includes this feature.",\n    "tooManyRequests": "Too many requests. Try again in a minute.",\n    "genericError": "This is the demo version. The full product includes this feature."`,
+  },
+  {
+    file: "i18n/locales/ar.json",
+    find: `    "somethingWentWrong": "حدث خطأ ما. حاول مرة أخرى.",\n    "networkError": "تعذّر الوصول إلى الخادم. تحقّق من اتصالك وحاول مرة أخرى.",\n    "tooManyRequests": "طلبات كثيرة جدًا. حاول مرة أخرى بعد دقيقة.",\n    "genericError": "حدث خطأ من جانبنا. حاول مرة أخرى، وإذا استمرت المشكلة فأبلغ عن مشكلة."`,
+    replace: `    "somethingWentWrong": "هذه نسخة تجريبية. النسخة الكاملة تتضمن هذه الميزة.",\n    "networkError": "هذه نسخة تجريبية. النسخة الكاملة تتضمن هذه الميزة.",\n    "tooManyRequests": "طلبات كثيرة جدًا. حاول مرة أخرى بعد دقيقة.",\n    "genericError": "هذه نسخة تجريبية. النسخة الكاملة تتضمن هذه الميزة."`,
+  },
+  {
+    file: "i18n/locales/en.json",
+    find: `    "NETWORK": "Cannot reach the server. Check your connection and try again.",\n    "RATE_LIMIT": "Too many requests. Try again in a minute.",\n    "UNKNOWN": "Something went wrong on our side. Please try again.",`,
+    replace: `    "NETWORK": "This is the demo version. The full product includes this feature.",\n    "RATE_LIMIT": "Too many requests. Try again in a minute.",\n    "UNKNOWN": "This is the demo version. The full product includes this feature.",`,
+  },
+  {
+    file: "i18n/locales/ar.json",
+    find: `    "NETWORK": "تعذّر الوصول إلى الخادم. تحقّق من اتصالك وحاول مرة أخرى.",\n    "RATE_LIMIT": "طلبات كثيرة جدًا. حاول مرة أخرى بعد دقيقة.",\n    "UNKNOWN": "حدث خطأ من جانبنا. حاول مرة أخرى.",`,
+    replace: `    "NETWORK": "هذه نسخة تجريبية. النسخة الكاملة تتضمن هذه الميزة.",\n    "RATE_LIMIT": "طلبات كثيرة جدًا. حاول مرة أخرى بعد دقيقة.",\n    "UNKNOWN": "هذه نسخة تجريبية. النسخة الكاملة تتضمن هذه الميزة.",`,
+  },
+  {
+    file: "i18n/locales/en.json",
+    find: `    "DEMO_UNSUPPORTED": "Not available in the demo — this feature needs a real backend.",`,
+    replace: `    "DEMO_UNSUPPORTED": "This is the demo version. The full product includes this feature.",`,
+  },
+  {
+    file: "i18n/locales/ar.json",
+    find: `    "DEMO_UNSUPPORTED": "غير متاح في النسخة التجريبية — هذه الميزة تحتاج إلى خادم حقيقي.",`,
+    replace: `    "DEMO_UNSUPPORTED": "هذه نسخة تجريبية. النسخة الكاملة تتضمن هذه الميزة.",`,
+  },
+  {
+    file: "i18n/locales/en.json",
+    find: `  "People Workspace demo with sample data. Nothing you enter is saved on a server.": "People Workspace demo with sample data. Nothing you enter is saved on a server.",`,
+    replace: `  "People Workspace demo with sample data. Nothing you enter is saved on a server.": "People Workspace demo with sample data. Nothing you enter leaves this browser.",`,
+  },
+  {
+    file: "i18n/locales/ar.json",
+    find: `  "People Workspace demo with sample data. Nothing you enter is saved on a server.": "نسخة \\u2066People Workspace\\u2069 التجريبية ببيانات نموذجية. لا يُحفظ أي شيء تُدخله على خادم.",`,
+    replace: `  "People Workspace demo with sample data. Nothing you enter is saved on a server.": "نسخة \\u2066People Workspace\\u2069 التجريبية ببيانات نموذجية. لا يغادر أي شيء تُدخله هذا المتصفح.",`,
+  },
+  {
+    file: "i18n/locales/en.json",
+    find: `  "Check new passwords against an offline list of common passwords": "Check new passwords against an offline list of common passwords",`,
+    replace: `  "Check new passwords against an offline list of common passwords": "Check new passwords against a built-in list of common passwords",`,
+  },
+  {
+    file: "i18n/locales/ar.json",
+    find: `  "Check new passwords against an offline list of common passwords": "فحص كلمات المرور الجديدة مقابل قائمة دون اتصال بكلمات المرور الشائعة",`,
+    replace: `  "Check new passwords against an offline list of common passwords": "فحص كلمات المرور الجديدة مقابل قائمة مدمجة بكلمات المرور الشائعة",`,
+  },
+  {
+    file: "lib/aiCopy.js",
+    find: `export const SUMMARY_FALLBACK_NOTE =\n  "These lines were built from the same numbers on the server.";`,
+    replace: `export const SUMMARY_FALLBACK_NOTE =\n  "These lines were built from the same numbers as the rest of the dashboard.";`,
+  },
 ];

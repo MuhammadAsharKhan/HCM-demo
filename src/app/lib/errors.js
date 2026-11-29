@@ -1,9 +1,10 @@
 import { getActiveLanguage, translateFor } from "../i18n/translate.js";
 
-const NETWORK_MESSAGE = "Cannot reach the server. Check your connection and try again.";
+const NETWORK_MESSAGE =
+  "This is the demo version. The full product includes this feature.";
 const RATE_LIMIT_MESSAGE = "Too many requests. Try again in a minute.";
 const UNEXPECTED_MESSAGE =
-  "Something went wrong on our side. Please try again. If it keeps happening, report a problem.";
+  "This is the demo version. The full product includes this feature.";
 const SAFE_REQUEST_ID = /^[A-Za-z0-9-]{6,128}$/;
 
 const safeReference = (requestId) =>
@@ -56,7 +57,10 @@ const localizedError = (error, fallback) => {
   return translateFor(language, "errors.UNKNOWN");
 };
 
-export const getErrorMessage = (error, fallback = "Something went wrong. Try again.") =>
+export const getErrorMessage = (
+  error,
+  fallback = "This is the demo version. The full product includes this feature."
+) =>
   localizedError(error, fallback);
 
 // Only an unexpected failure needs a support reference. Expected errors stay

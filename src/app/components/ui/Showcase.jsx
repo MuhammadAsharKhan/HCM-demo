@@ -322,7 +322,7 @@ export default function Showcase() {
         </Card>
         <ErrorState
           title={tr("Could not load payroll")}
-          message="Check your connection and try again."
+          message="This is the demo version. The full product includes this feature."
           onRetry={() => {}}
         />
       </div>

@@ -3,9 +3,9 @@
 //
 // Endpoint paths, request bodies and response shapes mirror what the real
 // Express API returns (see server/src/controllers and server/src/serializers).
-// Features that genuinely need a backend — email, file storage, PDF rendering,
+// Features that only the full product has — email, file storage, PDF rendering,
 // camera enrolment, AI providers — answer with DEMO_UNSUPPORTED instead of
-// failing, so the screens show a friendly sentence.
+// failing, so the screens show a friendly demo sentence.
 import {
   DEMO_UNSUPPORTED_CODE,
   activeEmployees,
@@ -41,6 +41,7 @@ import {
   isDemoCurrency,
   readDemoRegion,
 } from "./demoMode.js";
+import { unavailableMessage } from "./unavailable.js";
 import { createDemoSeed } from "./seed.js";
 import { attachYearToDate, computePayrollMonth } from "./payrollEngine.js";
 import { decimalsFor, roundMoney, sumMoney } from "./money.js";
@@ -2597,7 +2598,7 @@ route("get", "/ai/status", null, () =>
   ok({
     enabled: false,
     available: false,
-    reason: "No AI provider is configured in the demo.",
+    reason: "This is the demo version. The full product includes the assistant.",
     code: DEMO_UNSUPPORTED_CODE,
   })
 );
@@ -2901,7 +2902,8 @@ export const handleDemoRequest = async ({ method, url, data, params }) => {
   const found = match(verb, path);
 
   if (!found) {
-    throw notFound(`The demo does not answer ${verb.toUpperCase()} ${path}.`);
+    // A missing route is a feature the full product has, not a technical fault.
+    notAvailable("");
   }
 
   const { item, params: routeParams } = found;
@@ -2960,7 +2962,7 @@ export const demoAdapter = async (config) => {
     const status = failure?.status ?? 400;
     const body = failure?.body ?? {
       success: false,
-      message: failure?.message ?? "The demo could not answer this request.",
+      message: failure?.message ?? unavailableMessage(""),
     };
     const error = new Error(body.message);
     error.config = config;

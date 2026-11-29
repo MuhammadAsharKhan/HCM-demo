@@ -105,7 +105,7 @@ fails until the mock is updated to match.
 - Meetings open an external video room; the demo's CSP blocks it, so joining a
   meeting degrades to a message rather than a call.
 - Camera enrolment, e-mail, AI replies and file storage answer with the demo's
-  "not available here" message, because they need a backend.
+  "this is the demo version" message; the full product has these features.
 - The banner, the demo tools and the sample downloads reach the copied screens
   through `scripts/wiring.mjs`, so a MAIN change to those exact spots needs the
   patch updated. The sync fails loudly when that happens.

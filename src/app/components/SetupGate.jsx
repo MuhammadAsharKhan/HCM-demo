@@ -29,7 +29,7 @@ export default function SetupGate() {
         <ErrorState
           className="w-full"
           title={tr("Setup status did not load")}
-          message="Cannot reach the server. Try again."
+          message="This is the demo version. The full product includes this feature."
           onRetry={reload}
         />
       </div>
