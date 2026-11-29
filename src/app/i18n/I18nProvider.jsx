@@ -38,7 +38,6 @@ const readLanguage = () => {
   });
 };
 
-export { applyDocumentLanguage } from "./core";
 
 export function I18nProvider({ children }) {
   const [language, setLanguageState] = useState(readLanguage);

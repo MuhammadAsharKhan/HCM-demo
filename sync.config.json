@@ -1,5 +1,5 @@
 {
-  "mainPath": "../Hackathon-Final-main",
+  "mainPath": "../HCM",
   "app": "client/src",
   "public": "client/public"
 }

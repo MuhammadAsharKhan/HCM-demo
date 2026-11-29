@@ -211,7 +211,7 @@ export const patches = [
   {
     file: "pages/PayrollRun.jsx",
     find: `      <PayrollSupportBanner />\n\n      {isDraft && isHr ? (`,
-    replace: `      <PayrollSupportBanner />\n\n      <SampleDownloads\n        downloads={[\n          {\n            label: tr("Payroll summary CSV"),\n            load: () =>\n              payslips.length ? downloadPayrollSummary(run.id, run.month) : null,\n          },\n          ...(run.currency === "AED"\n            ? [\n                {\n                  label: tr("Sample bank transfer file (illustrative format)"),\n                  load: () =>\n                    payslips.length ? downloadBankTransferSample(run.id, run.month) : null,\n                },\n              ]\n            : []),\n        ]}\n      />\n\n      {isDraft && isHr ? (`,
+    replace: `      <PayrollSupportBanner />\n\n      <SampleDownloads\n        downloads={[\n          {\n            label: tr("Payroll summary CSV"),\n            load: () =>\n              payslips.length ? downloadPayrollSummary(run.id, run.month) : null,\n          },\n          ...(run.demoBankTransfer\n            ? [\n                {\n                  label: tr("Sample bank transfer file (illustrative format)"),\n                  load: () =>\n                    payslips.length ? downloadBankTransferSample(run.id, run.month) : null,\n                },\n              ]\n            : []),\n        ]}\n      />\n\n      {isDraft && isHr ? (`,
   },
 
   /* --------------------------------------------------------------- brand */
@@ -296,16 +296,6 @@ export const patches = [
     file: "lib/format.js",
     find: `      currencyDisplay: options.display || formatting.currencyDisplay || "code",\n      ...options,`,
     replace: `      currencyDisplay: options.display || formatting.currencyDisplay || "code",\n      // Some ICU builds report zero decimals for PKR; the stored data uses two.\n      ...(options.minimumFractionDigits === undefined &&\n      String(currency).toUpperCase() === "PKR"\n        ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }\n        : {}),\n      ...options,`,
-  },
-
-  /* ------------------------------------------ sample bank file by region */
-  // MAIN shows the sample bank file only for an AED company. The demo starts
-  // every company in USD, and this file belongs to the Gulf story, so the mock
-  // marks the run instead of the screen hard-coding a currency.
-  {
-    file: "pages/PayrollRun.jsx",
-    find: `          ...(run.currency === "AED"`,
-    replace: `          ...(run.demoBankTransfer`,
   },
 
   /* --------------------------------------------------- no external meeting */

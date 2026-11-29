@@ -51,4 +51,3 @@ export const translateFor = (
 export const tr = (key, varsOrFallback, maybeVars) =>
   translateFor(activeLanguage, key, varsOrFallback, maybeVars);
 
-export const languageDirection = () => (activeLanguage === "ar" ? "rtl" : "ltr");

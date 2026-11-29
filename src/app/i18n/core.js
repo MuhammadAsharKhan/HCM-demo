@@ -64,14 +64,3 @@ export const interpolate = (template, values = {}) =>
     Object.hasOwn(values, name) ? String(values[name]) : match
   );
 
-export const flattenMessages = (messages, prefix = "", output = {}) => {
-  for (const [key, value] of Object.entries(messages || {})) {
-    const path = prefix ? `${prefix}.${key}` : key;
-    if (value && typeof value === "object" && !Array.isArray(value)) {
-      flattenMessages(value, path, output);
-    } else {
-      output[path] = value;
-    }
-  }
-  return output;
-};
