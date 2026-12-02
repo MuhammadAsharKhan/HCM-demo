@@ -12,6 +12,7 @@ import {
   listDepartments,
   listDesignations,
   listHolidayCalendars,
+  listSites,
   listWorkSchedules,
 } from "@/api/organization.api";
 import { registerEmployee, updateEmployee } from "@/api/employees.api";
@@ -42,6 +43,7 @@ const emptyForm = () => ({
   email: "",
   departmentId: "",
   designationId: "",
+  siteId: "",
   joinDate: "",
   basicSalary: "",
   gender: "",
@@ -65,6 +67,7 @@ const formFromEmployee = (employee) => ({
   email: employee.email || "",
   departmentId: employee.departmentId || "",
   designationId: employee.designationId || "",
+  siteId: employee.siteId || "",
   joinDate: employee.joinDate || "",
   basicSalary: String(employee.basicSalary ?? ""),
   gender: employee.gender || "",
@@ -92,7 +95,7 @@ const validate = (form, mode) => {
   const emailError = validateEmail(form.email);
   if (emailError) errors.email = emailError;
 
-  if (!form.departmentId) errors.departmentId = "Choose a department";
+  if (!form.departmentId) errors.departmentId = tr("Choose a department");
   if (!isBusinessDate(form.joinDate)) errors.joinDate = "Choose a join date";
   if (form.dateOfBirth && !isBusinessDate(form.dateOfBirth)) {
     errors.dateOfBirth = "Enter the date as YYYY-MM-DD";
@@ -137,6 +140,7 @@ export default function EmployeeFormModal({
         listDesignations(),
         listWorkSchedules({ active: "true" }),
         listHolidayCalendars(),
+        listSites(),
       ]),
     []
   );
@@ -153,6 +157,12 @@ export default function EmployeeFormModal({
   const designations = data?.[1]?.designations || [];
   const schedules = data?.[2]?.schedules || [];
   const calendars = data?.[3]?.calendars || [];
+  const sites = data?.[4]?.sites || [];
+  // An employee already on a deactivated site keeps it listed, so saving an
+  // unrelated field does not silently move them.
+  const siteChoices = sites.filter(
+    (site) => site.isActive || site.id === form.siteId
+  );
   const designationChoices = form.departmentId
     ? designations.filter(
         (designation) =>
@@ -194,6 +204,7 @@ export default function EmployeeFormModal({
       email: form.email.trim(),
       departmentId: form.departmentId,
       designationId: form.designationId || null,
+      siteId: form.siteId || null,
       joinDate: form.joinDate,
       gender: form.gender || undefined,
       phone: form.phone.trim(),
@@ -239,17 +250,17 @@ export default function EmployeeFormModal({
     <Modal
       open={open}
       onClose={close}
-      title={mode === "create" ? "Register employee" : "Edit employee"}
+      title={tr(mode === "create" ? "Register employee" : "Edit employee")}
       description={
         mode === "create"
-          ? "The employee record and its sign-in account are created together."
-          : "Setting an exit date ends the record and deactivates the sign-in."
+          ? tr("The employee record and its sign-in account are created together.")
+          : tr("Setting an exit date ends the record and deactivates the sign-in.")
       }
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={saving}> {tr("Cancel")} </Button>
           <Button onClick={handleSubmit} loading={saving}>
-            {mode === "create" ? "Create employee" : "Save changes"}
+            {mode === "create" ? tr("Create employee") : tr("Save changes")}
           </Button>
         </>
       }
@@ -268,7 +279,7 @@ export default function EmployeeFormModal({
           value={form.email}
           onChange={update("email")}
           error={fieldErrors.email}
-          hint="This is the sign-in address and must be unique."
+          hint={tr("This is the sign-in address and must be unique.")}
         />
 
         {error ? (
@@ -286,7 +297,7 @@ export default function EmployeeFormModal({
               disabled={loading}
             >
               <option value="">
-                {loading ? "Loading departments" : "Choose a department"}
+                {loading ? tr("Loading departments") : tr("Choose a department")}
               </option>
               {departments.map((department) => (
                 <option key={department.id} value={department.id}>
@@ -315,6 +326,21 @@ export default function EmployeeFormModal({
             </Select>
           </div>
         )}
+
+        <Select
+          label={tr("Site")}
+          value={form.siteId}
+          onChange={update("siteId")}
+          error={fieldErrors.siteId}
+          hint={tr("Optional. The employee's primary work location.")}
+        >
+          <option value="">{tr("No site")}</option>
+          {siteChoices.map((site) => (
+            <option key={site.id} value={site.id}>
+              {site.isActive ? site.name : `${site.name} (${tr("Inactive")})`}
+            </option>
+          ))}
+        </Select>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <DateInput

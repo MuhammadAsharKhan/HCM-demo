@@ -11,6 +11,8 @@ import {
   DEMO_MODE,
   DEMO_REGIONS,
   demoRegionUrl,
+  dismissDemoNote,
+  isDemoNoteDismissed,
   readDemoCurrency,
   readDemoRegion,
   rememberDemoRegion,
@@ -30,6 +32,7 @@ export default function DemoTools({ variant = "icon", className }) {
   const [open, setOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [region, setRegion] = useState(readDemoRegion);
+  const [noteDismissed, setNoteDismissed] = useState(isDemoNoteDismissed);
   const { user, company } = useAuth();
   const currency =
     company?.currency || readDemoCurrency() || DEMO_DEFAULT_CURRENCY;
@@ -184,6 +187,24 @@ export default function DemoTools({ variant = "icon", className }) {
             }}
             className="animate-pop-in z-[80] rounded-card border border-line bg-surface-raised p-1.5 shadow-lg"
           >
+            {!noteDismissed ? (
+              <div className="mx-1 mb-1 flex items-start gap-2 rounded-small bg-primary-soft px-2.5 py-2">
+                <p className="min-w-0 flex-1 text-[12px] leading-snug text-text-2">
+                  {tr("Sample data for a fictional company")}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    dismissDemoNote();
+                    setNoteDismissed(true);
+                  }}
+                  className="shrink-0 text-[12px] font-semibold text-link hover:underline"
+                >
+                  {tr("Dismiss")}
+                </button>
+              </div>
+            ) : null}
+
             <p className="px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
               {tr("Region")}
             </p>

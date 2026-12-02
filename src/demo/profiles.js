@@ -22,21 +22,26 @@ const westNames = {
   ],
 };
 
+// A fictional Gulf cleaning and facilities workforce: Arab, South Asian,
+// Filipino and African names, all invented. No name belongs to a real person.
 const gulfNames = {
   firstNames: [
-    "Layla", "Omar", "Noor", "Yousef", "Mariam", "Khalid", "Salma", "Tariq",
-    "Hana", "Faisal", "Rania", "Ibrahim", "Dana", "Zaid", "Amira", "Hassan",
-    "Farah", "Sami", "Aisha", "Nabil", "Reem", "Karim", "Lina", "Adel",
-    "Yara", "Mahmoud", "Nadia", "Bilal", "Huda", "Waleed", "Sana", "Rami",
-    "Jana", "Anas", "Maya", "Tamer", "Rasha", "Fadi", "Leen", "Jamal",
+    "Ahmed", "Fatima", "Rashid", "Aisha", "Omar", "Mariam", "Khalid", "Noor",
+    "Yousef", "Layla", "Tariq", "Salma", "Faisal", "Hana", "Ibrahim", "Rania",
+    "Zaid", "Amira", "Hassan", "Farah", "Sami", "Reem", "Adel", "Yara",
+    "Mahmoud", "Nadia", "Bilal", "Huda", "Waleed", "Sana", "Rami", "Jana",
+    "Anas", "Maya", "Tamer", "Rasha", "Fadi", "Leen", "Jamal", "Arjun",
+    "Priya", "Rohan", "Meera", "Jomar", "Maricel", "Rodel", "Grace", "Chinedu",
+    "Amara", "Kwame", "Amina", "Sunita", "Deepak", "Nadia", "Emeka", "Ayisha",
   ],
   lastNames: [
-    "Haddad", "Nassar", "Al-Sayed", "Karim", "Mansour", "Darwish", "Khalil",
-    "Aziz", "Barakat", "Saleh", "Rashid", "Hamdan", "Odeh", "Fares", "Sabbagh",
-    "Najjar", "Amin", "Taha", "Younes", "Zayed", "Halabi", "Sultan", "Habib",
-    "Qasem", "Shami", "Bakri", "Nader", "Rizk", "Zaher", "Abadi", "Jaber",
-    "Maloof", "Nasser", "Kanaan", "Rahhal", "Sayegh", "Kaddoura", "Mourad",
-    "Chidiac", "Hijazi",
+    "Haddad", "Nassar", "Al-Sayed", "Mansour", "Darwish", "Khalil", "Aziz",
+    "Barakat", "Saleh", "Rashid", "Hamdan", "Odeh", "Fares", "Sabbagh", "Najjar",
+    "Amin", "Taha", "Younes", "Zayed", "Halabi", "Sultan", "Habib", "Qasem",
+    "Shami", "Bakri", "Nader", "Rizk", "Zaher", "Abadi", "Jaber", "Maloof",
+    "Nasser", "Kanaan", "Rahhal", "Sayegh", "Kaddoura", "Mourad", "Hijazi",
+    "Sharma", "Patel", "Kumar", "Reyes", "Santos", "Dela Cruz", "Mensah",
+    "Okafor", "Mwangi", "Diallo", "Chidiac",
   ],
 };
 
@@ -215,22 +220,22 @@ export const DEMO_PROFILES = {
   gulf: {
     id: "gulf",
     label: "Gulf (Dubai)",
-    domain: "cedar-dune.demo",
+    domain: "demo.test",
     company: {
       name: DEMO_REGION_COMPANIES.gulf,
-      slug: "cedar-dune-demo",
+      slug: "demo-facilities",
       nationalIdLabel: "Emirates ID",
       country: "AE",
-      currency: "USD",
+      currency: "AED",
       currencyDisplay: "code",
       locale: "en-AE",
       dateFormatPreference: "dmy",
       timeFormat: "24h",
       timezone: "Asia/Dubai",
-      weekStartsOn: 0,
+      weekStartsOn: 1,
       fiscalYearStartMonth: 1,
       payDay: 28,
-      weekendDays: [5, 6],
+      weekendDays: [0, 6],
     },
     office: {
       lat: 25.0805,
@@ -245,8 +250,8 @@ export const DEMO_PROFILES = {
       nationalId: (index) => `784-198${8 + (index % 3)}-${1000000 + index * 137}`,
     },
     schedule: {
-      name: "Standard week",
-      description: "Sunday to Thursday, 09:00 to 17:00.",
+      name: "Site week",
+      description: "Monday to Friday, with morning, evening and night site shifts.",
     },
     holidayCalendar: { id: "cal-uae", name: "United Arab Emirates" },
     holidays: [
@@ -259,18 +264,126 @@ export const DEMO_PROFILES = {
     names: gulfNames,
     adminName: "Rana Haddad",
     salaries: {
-      // USD-sized monthly salaries for the Gulf profile too: the demo stores
-      // one base currency, so no figure is inflated for a local currency.
-      "des-eng-lead": 14000,
-      "des-eng": 10500,
-      "des-qa": 8000,
-      "des-hr": 7500,
-      "des-recruiter": 6800,
-      "des-accountant": 8500,
-      "des-analyst": 8200,
-      "des-ae": 9000,
-      "des-ops": 6200,
-      "des-procurement": 6500,
+      // Realistic AED monthly salaries for the fictional cleaning company: a
+      // cleaner's basic is about 950 to 1,500 with a 25% housing allowance,
+      // and a supervisor is about 3,000 to 6,000.
+      "des-ops-manager": 6000,
+      "des-site-supervisor": 4200,
+      "des-supervisor": 3600,
+      "des-office-admin": 3800,
+      "des-hr-coord": 3400,
+      "des-cleaner": 950,
+      "des-driver": 2600,
+      "des-technician": 3000,
+    },
+    // The site and shift structure, the workforce plan and the fictional
+    // sites. The seed reads these, so the data and the screens agree.
+    structure: {
+      departments: [
+        {
+          id: "dept-cleaning",
+          name: "Cleaning Operations",
+          description: "Cleaning teams on every site.",
+        },
+        {
+          id: "dept-transport",
+          name: "Transport",
+          description: "Drivers and vehicles.",
+        },
+        {
+          id: "dept-maintenance",
+          name: "Maintenance",
+          description: "Technicians and building upkeep.",
+        },
+        {
+          id: "dept-admin",
+          name: "Administration",
+          description: "Office, HR and site administration.",
+        },
+      ],
+      designations: [
+        { id: "des-ops-manager", name: "Operations Manager", departmentId: "dept-cleaning" },
+        { id: "des-site-supervisor", name: "Site Supervisor", departmentId: "dept-cleaning" },
+        { id: "des-supervisor", name: "Cleaning Supervisor", departmentId: "dept-cleaning" },
+        { id: "des-cleaner", name: "Cleaner", departmentId: "dept-cleaning" },
+        { id: "des-driver", name: "Driver", departmentId: "dept-transport" },
+        { id: "des-technician", name: "Technician", departmentId: "dept-maintenance" },
+        { id: "des-office-admin", name: "Office Administrator", departmentId: "dept-admin" },
+        { id: "des-hr-coord", name: "HR Coordinator", departmentId: "dept-admin" },
+      ],
+    },
+    sites: [
+      { id: "site-tower", name: "Dubai Office Tower 1", city: "Dubai", area: "Business Bay", lat: 25.1875, lng: 55.262, kind: "Office tower" },
+      { id: "site-compound", name: "Dubai Residential Compound", city: "Dubai", area: "Al Barsha", lat: 25.1088, lng: 55.2002, kind: "Residential compound" },
+      { id: "site-warehouse", name: "Sharjah Warehouse", city: "Sharjah", area: "Industrial Area 12", lat: 25.3176, lng: 55.4033, kind: "Warehouse" },
+      { id: "site-mall", name: "Ajman Shopping Mall", city: "Ajman", area: "Al Rashidiya", lat: 25.4052, lng: 55.5136, kind: "Shopping mall" },
+      { id: "site-clinic", name: "Abu Dhabi Clinic", city: "Abu Dhabi", area: "Al Mushrif", lat: 24.4539, lng: 54.3773, kind: "Clinic" },
+    ],
+    shifts: [
+      { id: "shift-morning", name: "Morning", start: "06:00", end: "14:00", breakMinutes: 60, crossesMidnight: false },
+      { id: "shift-evening", name: "Evening", start: "14:00", end: "22:00", breakMinutes: 60, crossesMidnight: false },
+      { id: "shift-night", name: "Night", start: "22:00", end: "06:00", breakMinutes: 60, crossesMidnight: true },
+    ],
+    // 45 people: 8 supervisors and office staff, 30 cleaners, 4 drivers and
+    // 3 technicians. Index 8 is the employee demo login (a cleaner), and
+    // index 7 is the HR login.
+    staffing: {
+      hrIndex: 7,
+      employeeIndex: 8,
+      positions: [
+        "des-ops-manager",
+        "des-site-supervisor", "des-site-supervisor", "des-site-supervisor",
+        "des-supervisor", "des-supervisor",
+        "des-office-admin", "des-hr-coord",
+        ...Array.from({ length: 30 }, () => "des-cleaner"),
+        ...Array.from({ length: 4 }, () => "des-driver"),
+        ...Array.from({ length: 3 }, () => "des-technician"),
+      ],
+      sites: [
+        "site-tower", "site-warehouse", "site-mall", "site-clinic", "site-tower",
+        "site-compound", "site-tower", "site-tower",
+        // The first cleaner (the employee demo login) works nights at the
+        // mall; the rest rotate across the five sites.
+        "site-mall",
+        ...Array.from({ length: 29 }, (_, index) =>
+          ["site-tower", "site-compound", "site-warehouse", "site-mall", "site-clinic"][index % 5]
+        ),
+        "site-compound", "site-tower", "site-warehouse", "site-mall",
+        "site-tower", "site-clinic", "site-warehouse",
+      ],
+      shifts: [
+        "shift-morning", "shift-morning", "shift-morning", "shift-morning", "shift-morning",
+        "shift-morning", "shift-morning", "shift-morning",
+        // Cleaners: the mall and the clinic cover nights and evenings.
+        "shift-night", "shift-morning", "shift-morning", "shift-morning",
+        "shift-night", "shift-morning", "shift-morning", "shift-morning",
+        "shift-evening", "shift-morning", "shift-morning", "shift-morning",
+        "shift-evening", "shift-morning", "shift-morning", "shift-morning",
+        "shift-night", "shift-morning", "shift-morning", "shift-morning",
+        "shift-morning", "shift-morning", "shift-morning", "shift-morning",
+        "shift-night", "shift-morning", "shift-morning", "shift-morning",
+        "shift-morning", "shift-morning",
+        // Drivers and technicians.
+        "shift-morning", "shift-evening", "shift-morning", "shift-evening",
+        "shift-morning", "shift-evening", "shift-morning",
+      ],
+      // The salary spread for each position, in AED.
+      salaryBands: {
+        "des-ops-manager": 600,
+        "des-site-supervisor": 900,
+        "des-supervisor": 700,
+        "des-office-admin": 500,
+        "des-hr-coord": 400,
+        "des-cleaner": 550,
+        "des-driver": 400,
+        "des-technician": 500,
+      },
+      // A short contract and a 90-day probation for the three new joiners.
+      newJoiners: [
+        { index: 8, joinedDaysAgo: 12 },
+        { index: 38, joinedDaysAgo: 19 },
+        { index: 44, joinedDaysAgo: 26 },
+      ],
     },
     salaryVariance: 1500,
     payroll: {
@@ -327,28 +440,28 @@ export const DEMO_PROFILES = {
     },
     announcements: [
       {
-        title: "Annual offsite: 12–13 December",
-        body: "Two days in Ras Al Khaimah for the whole team. Travel and rooms are covered; please confirm attendance with People by 1 December.",
+        title: "Site safety briefing on 10 December",
+        body: "Every site team meets for a 30-minute briefing. Check the roster for the time and tell your supervisor if the shift clashes.",
       },
       {
         title: "Payroll cut-off moves to the 24th this month",
         body: "Because of the public holiday, approved leave and corrections must be in by 24 November for this month's run.",
       },
       {
-        title: "New leave policy for parental leave",
-        body: "Parental leave is now ten working days for all parents, with an attachment required for the request.",
+        title: "New uniforms for every site",
+        body: "Summer uniforms are available from each site office. Bring your Emirates ID so the hand-over can be recorded.",
       },
       {
         title: "Welcome our three new joiners",
-        body: "Say hello to the new engineers and the new operations officer who started this month.",
+        body: "Say hello to the new cleaner, driver and technician who start this month. Their onboarding is in the checklist.",
       },
       {
-        title: "Security: phishing drill next week",
-        body: "We will send a test email next Tuesday. Report anything suspicious with the report button instead of replying.",
+        title: "Night shift cover at the mall and the clinic",
+        body: "Both sites now have a night shift. Speak to your supervisor before the next roster is published.",
       },
     ],
     notifications: [
-      ["leave", "Leave request needs a decision", "Omar Nassar asked for annual leave.", "/leave/requests"],
+      ["leave", "Leave request needs a decision", "Ahmed Haddad asked for annual leave.", "/leave/requests"],
       ["payroll", "Payroll finalized", "This month's payroll run is finalized.", "/payroll"],
       ["attendance", "Missing check-out", "Three people did not check out yesterday.", "/attendance"],
       ["announcement", "New announcement", "Annual offsite: 12–13 December", "/announcements"],
@@ -372,7 +485,7 @@ export const DEMO_PROFILES = {
       "Holiday",
     ],
     support: {
-      email: "support@cedar-dune.demo",
+      email: "support@demo.test",
       phone: "+971 4 555 0100",
       escalationContact: "Rana Haddad",
       hoursStart: "09:00",

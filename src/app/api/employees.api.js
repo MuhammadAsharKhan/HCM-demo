@@ -24,6 +24,9 @@ export const registerEmployee = (employee) =>
 export const updateEmployee = (id, updates) =>
   http.patch(`/employees/${id}`, updates).then(unwrap);
 
+export const updateEmployeeCode = (id, code) =>
+  http.patch(`/employees/${id}/code`, { code }).then(unwrap);
+
 export const updateEmployeeSalary = (id, salary) =>
   http.patch(`/employees/${id}/salary`, salary).then(unwrap);
 

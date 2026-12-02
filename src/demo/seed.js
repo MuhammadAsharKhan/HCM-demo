@@ -186,22 +186,59 @@ const EMPLOYEE_SCENARIOS = {
 };
 
 const buildEmployee = (index, random, profile, scenarioDates = {}) => {
-  const department = DEPARTMENTS[index % DEPARTMENTS.length];
-  const designations = DESIGNATIONS.filter(
-    (item) => item.departmentId === department.id
-  );
-  const designation = designations[index % designations.length];
+  // A profile can bring its own structure (the Gulf cleaning company): its
+  // departments, designations and the workforce plan decide each person's job,
+  // site and shift. The West profile keeps the office rotation below.
+  const structure = profile.structure;
+  const departments = structure?.departments ?? DEPARTMENTS;
+  const designations = structure?.designations ?? DESIGNATIONS;
+  let department;
+  let designation;
+  if (profile.staffing?.positions?.[index]) {
+    designation = designations.find(
+      (item) => item.id === profile.staffing.positions[index]
+    );
+    department = departments.find(
+      (item) => item.id === designation?.departmentId
+    );
+  } else {
+    department = departments[index % departments.length];
+    designation = designations.filter(
+      (item) => item.departmentId === department.id
+    )[index % designations.filter((item) => item.departmentId === department.id).length];
+  }
   const first = profile.names.firstNames[index % profile.names.firstNames.length];
   const last =
     profile.names.lastNames[(index * 7) % profile.names.lastNames.length];
   const name = `${first} ${last}`;
   const base = profile.salaries[designation.id] ?? 12000;
-  const basic = base + Math.round(random() * profile.salaryVariance);
+  // The Gulf salaries follow realistic AED bands, so the variance is a share
+  // of the band; the West sample keeps its wider spread.
+  const variance = profile.staffing
+    ? profile.staffing.salaryBands?.[designation.id] ??
+      Math.min(profile.salaryVariance, Math.round(base * 0.15))
+    : profile.salaryVariance;
+  const basic = base + Math.round(random() * variance);
   const joinMonthsAgo = 3 + Math.round(random() * 60);
   const office = profile.office;
   const demoScenario = EMPLOYEE_SCENARIOS[index] ?? "";
-
-  return {
+  const site =
+    profile.sites?.find(
+      (item) => item.id === profile.staffing?.sites?.[index]
+    ) ?? null;
+  const shift =
+    profile.shifts?.find(
+      (item) => item.id === profile.staffing?.shifts?.[index]
+    ) ?? null;
+  const joiner =
+    profile.staffing?.newJoiners?.find((item) => item.index === index) ?? null;
+  const joinDate = joiner
+    ? iso(addDays(startOfDay(new Date()), -joiner.joinedDaysAgo))
+    : iso(addDays(startOfDay(new Date()), -joinMonthsAgo * 30));
+  const address = site
+    ? `${site.name}, ${site.area}`
+    : office.address(index);
+  const employee = {
     id: `emp-${pad(index + 1)}`,
     code: `EMP-${pad(index + 1)}`,
     name,
@@ -211,10 +248,23 @@ const buildEmployee = (index, random, profile, scenarioDates = {}) => {
     department: department.name,
     designationId: designation.id,
     designation: designation.name,
+    siteId: site?.id ?? null,
+    siteName: site?.name ?? "",
+    shiftId: shift?.id ?? null,
+    shiftName: shift?.name ?? "",
     joinDate:
-      demoScenario === "new_joiner" && scenarioDates.newJoiner
-        ? scenarioDates.newJoiner
-        : iso(addDays(startOfDay(new Date()), -joinMonthsAgo * 30)),
+      joiner || (demoScenario === "new_joiner" && scenarioDates.newJoiner)
+        ? joiner?.index === index
+          ? joinDate
+          : scenarioDates.newJoiner
+        : joinDate,
+    contractStartDate: joiner ? joinDate : null,
+    contractEndDate: joiner
+      ? iso(addDays(startOfDay(new Date()), -(joiner.joinedDaysAgo - 730)))
+      : null,
+    probationEndDate: joiner
+      ? iso(addDays(startOfDay(new Date()), -(joiner.joinedDaysAgo - 90)))
+      : null,
     exitDate: demoScenario === "terminated" ? scenarioDates.terminated ?? null : null,
     status: demoScenario === "terminated" ? "exited" : "active",
     demoScenario,
@@ -231,11 +281,13 @@ const buildEmployee = (index, random, profile, scenarioDates = {}) => {
     nationalId: office.nationalId(index),
     addressLine1: office.addressLine1(index),
     addressLine2: office.addressLine2(index),
-    region: office.city,
+    region: site?.city ?? office.city,
     postalCode: office.postalCode(index),
-    address: office.address(index),
+    address,
     createdAt: atMinutes(addDays(startOfDay(new Date()), -joinMonthsAgo * 30), 540),
   };
+
+  return employee;
 };
 
 const buildSeed = (regionId, now) => {
@@ -255,9 +307,14 @@ const buildSeed = (regionId, now) => {
     terminated: `${payrollMonths[6]}-15`,
   };
 
-  const employees = Array.from({ length: 40 }, (_, index) =>
+  const workforce = profile.staffing?.positions?.length ?? 40;
+  const employees = Array.from({ length: workforce }, (_, index) =>
     buildEmployee(index, random, profile, scenarioDates)
   );
+  const hrIndex = profile.staffing?.hrIndex ?? 0;
+  const employeeIndex = profile.staffing?.employeeIndex ?? 6;
+  const departments = profile.structure?.departments ?? DEPARTMENTS;
+  const designations = profile.structure?.designations ?? DESIGNATIONS;
   const emails = demoRoleEmails(profile.id);
 
   const userBase = {
@@ -282,18 +339,18 @@ const buildSeed = (regionId, now) => {
     },
     {
       id: "user-hr",
-      name: employees[0].name,
+      name: employees[hrIndex].name,
       email: emails.hr,
       role: "hr",
-      employeeId: employees[0].id,
+      employeeId: employees[hrIndex].id,
       ...userBase,
     },
     {
       id: "user-employee",
-      name: employees[6].name,
+      name: employees[employeeIndex].name,
       email: emails.employee,
       role: "employee",
-      employeeId: employees[6].id,
+      employeeId: employees[employeeIndex].id,
       ...userBase,
     },
     {
@@ -395,8 +452,18 @@ const buildSeed = (regionId, now) => {
     workingDates.push(date);
   }
 
+  const shiftMinutes = 480;
+  const minutesOf = (time) => {
+    const [hour, minute] = String(time).split(":").map(Number);
+    return hour * 60 + minute;
+  };
+
   employees.forEach((employee) => {
     if (employee.status === "inactive" && !employee.exitDate) return;
+    const shift = profile.shifts?.find((item) => item.id === employee.shiftId) ?? null;
+    const site = profile.sites?.find((item) => item.id === employee.siteId) ?? null;
+    const startMinutes = shift ? minutesOf(shift.start) : 9 * 60;
+    const endMinutes = shift ? startMinutes + shiftMinutes : 17 * 60;
     workingDates.forEach((date) => {
       const dateIso = iso(date);
       if (employee.joinDate && dateIso < employee.joinDate) return;
@@ -410,23 +477,34 @@ const buildSeed = (regionId, now) => {
       const late = roll > 0.82 || forcedLate;
       const halfDay = roll > 0.96;
       const missingCheckout = roll > 0.985 && !forcedOvertime;
-      const checkInMinutes = 9 * 60 + (late ? 18 + Math.floor(random() * 40) : Math.floor(random() * 12) - 6);
-      const checkOutMinutes = 17 * 60 + (halfDay ? -180 : Math.floor(random() * 50) - 10);
+      const checkInMinutes =
+        startMinutes +
+        (late ? 18 + Math.floor(random() * 40) : Math.floor(random() * 12) - 6);
+      // A night shift ends after midnight, so the check-out time rolls into
+      // the next day instead of being clamped to the same date.
+      // About one shift in eight runs late, which is what gives the monthly
+      // report some overtime to show.
+      const overtime =
+        forcedOvertime ? 120 : roll > 0.88 ? 30 + Math.floor(random() * 90) : 0;
+      const checkOutMinutes =
+        endMinutes + overtime + (halfDay ? -180 : Math.floor(random() * 20) - 8);
       attendance.push({
         id: `att-${employee.id}-${dateIso}`,
         employeeId: employee.id,
         date: dateIso,
+        shiftId: employee.shiftId,
+        siteId: employee.siteId,
         checkIn: atMinutes(date, checkInMinutes),
         checkOut: missingCheckout ? null : atMinutes(date, checkOutMinutes),
         source: "web",
         status: halfDay ? "half_day" : late ? "late" : missingCheckout ? "missing_checkout" : "present",
-        workedMinutes: missingCheckout ? 0 : Math.max(0, checkOutMinutes - checkInMinutes - 60),
-        overtimeMinutes: forcedOvertime
-          ? 120
-          : Math.max(0, checkOutMinutes - 17 * 60 - 30),
+        workedMinutes: missingCheckout
+          ? 0
+          : Math.max(0, checkOutMinutes - checkInMinutes - 60),
+        overtimeMinutes: overtime,
         location: {
-          lat: profile.office.lat,
-          lng: profile.office.lng,
+          lat: site?.lat ?? profile.office.lat,
+          lng: site?.lng ?? profile.office.lng,
           accuracy: 12,
           distanceMeters: 8,
         },
@@ -459,6 +537,12 @@ const buildSeed = (regionId, now) => {
     [0, "annual", 5, 6, "pending"],
     [11, "casual", -8, -8, "approved"],
     [24, "annual", -14, -9, "approved"],
+    // Two people are on approved leave across the demo's "today", so the
+    // dashboard and the board both show someone on leave rather than present.
+    // The demo's today can be a few days before the real date (a weekend or a
+    // public holiday), so the range starts early enough to include it.
+    [6, "annual", -6, 1, "approved"],
+    [12, "sick", -5, 0, "approved"],
   ];
 
   const leaveRequests = leaveRequestsSeed.map(([employeeIndex, code, from, to, status], index) => {
@@ -546,6 +630,153 @@ const buildSeed = (regionId, now) => {
 
     return entries;
   });
+
+  const asDate = (value) => {
+    const [year, month, day] = String(value).split("-").map(Number);
+    return new Date(Date.UTC(year, month - 1, day));
+  };
+  const stepDate = (value, days) => iso(addDays(asDate(value), days));
+
+  // Approved leave owns the day. A person on leave must never also have a
+  // "present" record, so those seeded rows are removed here and the board
+  // shows "on leave" exactly as the leave screen does.
+  const leaveDays = new Set();
+  [...leaveRequests, ...scenarioLeave]
+    .filter((request) => request.status === "approved")
+    .forEach((request) => {
+      for (
+        let cursor = request.startDate;
+        cursor <= request.endDate;
+        cursor = stepDate(cursor, 1)
+      ) {
+        leaveDays.add(`${request.employeeId}|${cursor}`);
+      }
+    });
+  attendance.splice(
+    0,
+    attendance.length,
+    ...attendance.filter((record) => !leaveDays.has(`${record.employeeId}|${record.date}`))
+  );
+
+  // The demo's "today": the newest working day the seed wrote. demoClock reads
+  // it when a viewer opens the demo on a weekend or on a public holiday.
+  const demoDay = workingDates.length
+    ? iso(workingDates[workingDates.length - 1])
+    : iso(today);
+
+  // Documents: passport, Emirates ID, visa and labour card for most people.
+  // Two are already expired, three expire within a week and three more within
+  // a month, so the expiry screens have something real to show.
+  const documentKinds = [
+    { kind: "passport", label: "Passport", years: 10 },
+    { kind: "emirates_id", label: "Emirates ID", years: 5 },
+    { kind: "visa", label: "Visa", years: 2 },
+    { kind: "labour_card", label: "Labour card", years: 2 },
+  ];
+  const forcedExpiries = {
+    "22:visa": -14,
+    "31:labour_card": -5,
+    "4:passport": 2,
+    "13:emirates_id": 4,
+    "27:visa": 6,
+    "9:labour_card": 18,
+    "18:passport": 24,
+    "35:emirates_id": 29,
+  };
+  const documents = [];
+  if (profile.sites) {
+    employees.forEach((employee, index) => {
+      if (employee.status !== "active") return;
+      documentKinds.forEach((kind) => {
+        const offset =
+          forcedExpiries[`${index}:${kind.kind}`] ??
+          45 + Math.floor(random() * 820);
+        documents.push({
+          id: `doc-${employee.id}-${kind.kind}`,
+          employeeId: employee.id,
+          employeeName: employee.name,
+          employeeCode: employee.code,
+          siteId: employee.siteId,
+          kind: kind.kind,
+          label: kind.label,
+          number: `\u2022\u2022\u2022\u2022 ${1000 + ((index * 137 + kind.years * 89) % 9000)}`,
+          issuedAt: stepDate(demoDay, offset - kind.years * 365),
+          expiresAt: stepDate(demoDay, offset),
+        });
+      });
+    });
+  }
+
+  // A published week for every site team: the five working days of the demo's
+  // current week, with approved leave shown on the roster.
+  const roster = [];
+  if (profile.sites) {
+    const weekStart = (() => {
+      const date = asDate(demoDay);
+      const diff =
+        (date.getUTCDay() - (profile.company.weekStartsOn ?? 1) + 7) % 7;
+      return stepDate(demoDay, -diff);
+    })();
+    // Only working days are rostered: the week's public holiday is off for
+    // everyone, exactly as the dashboard and the board show it.
+    const weekDates = Array.from({ length: 7 }, (_, index) =>
+      stepDate(weekStart, index)
+    ).filter((date) => {
+      const weekday = asDate(date).getUTCDay();
+      return (
+        !profile.company.weekendDays.includes(weekday) &&
+        !holidays.some((holiday) => holiday.date === date)
+      );
+    });
+    employees.forEach((employee) => {
+      if (!employee.shiftId) return;
+      weekDates.forEach((date) => {
+        roster.push({
+          id: `roster-${employee.id}-${date}`,
+          date,
+          employeeId: employee.id,
+          employeeName: employee.name,
+          employeeCode: employee.code,
+          siteId: employee.siteId,
+          siteName: employee.siteName,
+          shiftId: employee.shiftId,
+          shiftName: employee.shiftName,
+          status: leaveDays.has(`${employee.id}|${date}`) ? "leave" : "scheduled",
+        });
+      });
+    });
+  }
+
+  // Three new joiners with a partly finished checklist each.
+  const onboardingSteps = [
+    "contract",
+    "emirates_id",
+    "visa",
+    "medical",
+    "uniform",
+    "site_induction",
+    "bank_details",
+  ];
+  const onboarding = (profile.staffing?.newJoiners ?? []).map(
+    (joiner, position) => {
+      const employee = employees[joiner.index];
+      const done = [5, 3, 2][position] ?? 0;
+      return {
+        id: `onboarding-${employee.id}`,
+        employeeId: employee.id,
+        employeeName: employee.name,
+        employeeCode: employee.code,
+        siteId: employee.siteId,
+        siteName: employee.siteName,
+        startDate: employee.joinDate,
+        managerName: employees[0].name,
+        items: onboardingSteps.map((key, index) => ({
+          key,
+          done: index < done,
+        })),
+      };
+    }
+  );
 
   // The rules the payroll screen edits are the same objects the engine reads,
   // so changing a rate and recalculating a draft changes the payslips.
@@ -852,7 +1083,7 @@ const buildSeed = (regionId, now) => {
     region: profile.id,
     seededAt: new Date().toISOString(),
     company,
-    departments: DEPARTMENTS.map((department, index) => ({
+    departments: departments.map((department, index) => ({
       ...department,
       workScheduleId: "schedule-standard",
       holidayCalendarId: profile.holidayCalendar.id,
@@ -860,7 +1091,7 @@ const buildSeed = (regionId, now) => {
       createdAt: addDays(today, -600 - index).toISOString(),
       updatedAt: addDays(today, -600 - index).toISOString(),
     })),
-    designations: DESIGNATIONS.map((designation, index) => ({
+    designations: designations.map((designation, index) => ({
       ...designation,
       createdAt: addDays(today, -600 - index).toISOString(),
       updatedAt: addDays(today, -600 - index).toISOString(),
@@ -874,6 +1105,21 @@ const buildSeed = (regionId, now) => {
     holidayCalendars,
     workSchedules: [workSchedule],
     attendance,
+    // The site records the rest of the product reads: the same shape the
+    // organization screen creates and edits.
+    sites: (profile.sites ?? []).map((site, index) => ({
+      ...site,
+      code: `SITE-${pad(index + 1)}`,
+      address: `${site.name}, ${site.area}, ${site.city}`,
+      isActive: true,
+      createdAt: addDays(today, -500 + index).toISOString(),
+      updatedAt: addDays(today, -500 + index).toISOString(),
+    })),
+    shifts: profile.shifts ?? [],
+    documents,
+    roster,
+    onboarding,
+    demoDay,
     payrollRuns,
     payslips: payslipsWithYtd,
     attendanceSummaries,

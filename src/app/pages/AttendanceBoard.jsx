@@ -15,7 +15,7 @@ import StatusBadge, { StatusPill } from "@/components/ui/StatusBadge";
 import Tabs from "@/components/ui/Tabs";
 import { getBoard, listCorrections } from "@/api/attendance.api";
 import { downloadAttendanceCsv } from "@/demo/demoExports.api.js";
-import { listDepartments } from "@/api/organization.api";
+import { listDepartments, listSites } from "@/api/organization.api";
 import { useAuth } from "@/hooks/useAuth";
 import { useCompanyTimeZone } from "@/context/CompanyTimeContext";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
@@ -25,6 +25,7 @@ import { formatDate } from "@/lib/format";
 import { describeFaceMatch } from "@/lib/faceMatch";
 import { formatClock, formatHours } from "@/lib/time";
 import { formatRatio, todayIso } from "@/lib/format";
+import { demoTodayIso } from "@/demo/clock.js";
 import { cn } from "@/lib/cn";
 import { tr } from "@/i18n/translate";
 
@@ -82,8 +83,9 @@ export default function AttendanceBoard() {
   const { employeeIds: hrEmployeeIds, loading: hrLoading } = useHrEmployeeIds();
 
   const [tab, setTab] = useState("board");
-  const [date, setDate] = useState(todayIso());
+  const [date, setDate] = useState(demoTodayIso());
   const [departmentId, setDepartmentId] = useState("");
+  const [siteId, setSiteId] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
@@ -93,8 +95,12 @@ export default function AttendanceBoard() {
   const [modal, setModal] = useState(null);
   const [reviewModal, setReviewModal] = useState(null);
 
-  const { data: org } = useResource(() => listDepartments(), []);
-  const departments = org?.departments || [];
+  const { data: org } = useResource(
+    () => Promise.all([listDepartments(), listSites()]),
+    []
+  );
+  const departments = org?.[0]?.departments || [];
+  const sites = org?.[1]?.sites || [];
 
   const board = useResource(
     () =>
@@ -102,13 +108,14 @@ export default function AttendanceBoard() {
         ? getBoard({
             date,
             departmentId: departmentId || undefined,
+            siteId: siteId || undefined,
             search: search || undefined,
             status: status || undefined,
             page,
             limit: pageSize,
           })
         : Promise.resolve(null),
-    [tab, date, departmentId, search, status, page, pageSize]
+    [tab, date, departmentId, siteId, search, status, page, pageSize]
   );
 
   // Keep the previous summary visible while the next page loads. It comes from
@@ -185,6 +192,13 @@ export default function AttendanceBoard() {
       priority: 2,
       className: "text-muted",
       render: (row) => row.department || "-",
+    },
+    {
+      key: "site",
+      header: "Site",
+      priority: 2,
+      className: "text-muted",
+      render: (row) => row.siteName || tr("No site"),
     },
     {
       key: "status",
@@ -401,6 +415,20 @@ export default function AttendanceBoard() {
                 })),
               },
               {
+                key: "site",
+                label: "Site",
+                allLabel: "All sites",
+                value: siteId,
+                onChange: (value) => {
+                  setSiteId(value);
+                  setPage(1);
+                },
+                options: sites.map((site) => ({
+                  value: site.id,
+                  label: site.name,
+                })),
+              },
+              {
                 key: "status",
                 label: "Status",
                 allLabel: "All statuses",
@@ -412,6 +440,7 @@ export default function AttendanceBoard() {
             onClear={() => {
               setSearch("");
               setDepartmentId("");
+              setSiteId("");
               setStatus("");
               setPage(1);
             }}
@@ -421,7 +450,7 @@ export default function AttendanceBoard() {
                   label={tr("Date")}
                   className="h-11"
                   value={date}
-                  max={todayIso()}
+                  max={demoTodayIso()}
                   onChange={(event) => {
                     setDate(event.target.value);
                     setPage(1);
@@ -432,7 +461,7 @@ export default function AttendanceBoard() {
           />
 
           <div>
-            <p className="mb-2 text-sm text-muted"> {tr("Counts cover every employee matching the date, department and search filters. The table below also applies the selected status.")} </p>
+            <p className="mb-2 text-sm text-muted"> {tr("Counts cover every employee matching the date, department, site and search filters. The table below also applies the selected status.")} </p>
             <div className={cn(
               "grid grid-cols-4 gap-2 transition-opacity sm:gap-3 lg:grid-cols-8",
               board.loading && "opacity-60"

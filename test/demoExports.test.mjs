@@ -216,7 +216,9 @@ test("every export answers with a real file", async () => {
   assert.equal(employeeRows[0][0], "code");
 
   const template = await fileOf("get", "/employees/import/template");
-  assert.equal(template.filename, "demo-gulf-employees-import-template-2026-11.csv");
+  // The template names the latest pay period's month, which follows the date.
+  const templateMonth = getDemoDb("gulf").payrollRuns.at(-1).month;
+  assert.equal(template.filename, `demo-gulf-employees-import-template-${templateMonth}.csv`);
   assert.deepEqual(parseCsv(template.text)[0], employeeRows[0]);
 
   const attendance = await fileOf(

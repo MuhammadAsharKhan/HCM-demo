@@ -350,6 +350,13 @@
     font-family: var(--font);
   }
 
+  /* Chromium lays a fixed layer on the scrollbar-inclusive box in RTL, so the
+     reserved gutter pushes every dialog and sheet 11px off the left edge. RTL
+     keeps the default gutter; the overlays then start at the page edge. */
+  html[dir="rtl"] {
+    scrollbar-gutter: auto;
+  }
+
   body {
     @apply bg-background text-text antialiased;
     font-family: var(--font);

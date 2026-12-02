@@ -24,12 +24,24 @@ in the footer/topbar, which also resets the data and copies a shareable link.
 | Region | Company |
 | --- | --- |
 | west | Aldgate & Finch, London (`*.aldgate-finch.demo`) |
-| gulf | Cedar & Dune Consulting, Dubai (`*.cedar-dune.demo`) |
+| gulf | Demo Facilities Services LLC, Dubai (`*@demo.test`) |
 
-Each company has ~40 employees, three months of attendance, leave requests in
-every status, six finalised payroll months plus a draft and a ready-to-approve
+Each company has its own workforce, three months of attendance, leave requests
+in every status, six finalised payroll months plus a draft and a ready-to-approve
 month, announcements and meetings. Payslip PDFs and CSV exports carry a
 `DEMO - SAMPLE DATA` watermark.
+
+The Gulf company is a fictional cleaning and facilities contractor: 45 people
+(30 cleaners, 8 supervisors and office staff, 4 drivers, 3 technicians), AED,
+Asia/Dubai, Monday to Friday with Saturday and Sunday off, five sites, morning,
+evening and night shifts, a published roster, passports, Emirates IDs, visas and
+labour cards with live expiry dates, and three joiners part way through
+onboarding. The West company is the original London office and is unchanged.
+
+One clock drives the whole demo (`src/demo/clock.js`): "today" is the newest
+seeded **working** day, so the dashboard, the attendance board, the employee
+dashboard and payroll always describe the same date and never land on a weekend
+or a public holiday.
 
 ## Layout
 
@@ -40,6 +52,11 @@ src/demo/       this repository's own code (never overwritten by the sync)
   seed.js         the two companies
   payrollEngine.js
   files/          CSV writers, PDF writer, payslip with the watermark
+  clock.js        the single demo "today" every screen uses
+  opsApi.js       sites, documents, roster, onboarding and report calls
+  opsShare.js     the WhatsApp share text and wa.me links (no API)
+  pages/          demo-owned screens: sites, expiring soon, roster,
+                  onboarding, monthly reports
   components/     banner, demo tools, role picker, sample downloads
   Login.jsx       the three-role sign-in page
   demoMode.js     regions, storage keys, role e-mails
@@ -57,15 +74,19 @@ SYNC.json       MAIN commit, date, file hash and API export list
 
 1. Commit every change in MAIN — the sync refuses a dirty tree, so a snapshot is
    always reproducible.
-2. `npm run sync:ui` here. It copies `client/src` and `client/public`, deletes
+2. `npm run check:wiring` — applies every patch in `scripts/wiring.mjs`, in
+   order, to MAIN's committed HEAD and names the exact patch and file if one no
+   longer matches. `npm run check` runs it too (and skips it when there is no
+   MAIN checkout).
+3. `npm run sync:ui` here. It copies `client/src` and `client/public`, deletes
    files that no longer exist in MAIN, regenerates the mock-backed API client
    (`src/app/api/http.js`), applies `scripts/wiring.mjs` and rewrites
    `SYNC.json`. MAIN contains no demo code, so the banner, the demo tools and
    the sample downloads are added to the copies by that patch file; if MAIN
    moves the code a patch points at, the sync stops with the patch number
    instead of silently dropping the wiring.
-3. `npm run check` — parity, bundle scan, headless browser matrix and tests.
-4. Commit here, then push.
+4. `npm run check` — parity, bundle scan, headless browser matrix and tests.
+5. Commit here, then push.
 
 The MAIN path comes from `HCM_DEMO_MAIN` if set, otherwise from
 `sync.config.json` (`"mainPath": "../Hackathon-Final-main"`), and defaults to

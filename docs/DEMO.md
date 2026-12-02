@@ -21,10 +21,30 @@ origin, logs it in development, and answers with the demo's own sentence
 a documentation link, and drives the production build with every request
 outside the page blocked, for both regions and all three roles.
 
+## One demo date, and demo-owned screens
+
+`src/demo/clock.js` answers one question for every screen: which day is it in
+the demo? The answer is the newest seeded day that is a normal working day for
+the selected region — Monday to Friday in both regions, skipping the seeded
+public holidays. `demoToday()` has no arguments and no time of day, so the admin
+dashboard, the attendance board, the employee dashboard, the check-in panel,
+the attendance month view, leave balances, payroll due dates, the roster and
+the by-site card all describe the same date. The seed's attendance never holds a
+"present" row on a weekend or holiday.
+
+Five screens are the demo's own, routed by `scripts/wiring.mjs` because MAIN did
+not have them at the recorded commit: **Sites** (`/sites`), **Expiring soon**
+(`/documents/expiring`), **Roster** (`/roster`), **Onboarding**
+(`/onboarding`) and **Monthly reports** (`/monthly-reports`, printable). They
+read the demo endpoints in `src/demo/mockApi.js` and their strings live in both
+locale files. Their WhatsApp buttons only build `https://wa.me/?text=…` links in
+the browser (`src/demo/opsShare.js`); nothing is sent anywhere.
+
 ## Currency
 
-Both demo regions start in **USD**. The region chooses the company, people,
-weekend and sample data; it no longer chooses money. Money can be changed in
+The West company starts in **USD**; the Gulf facilities company starts in
+**AED**, its own currency. The region chooses the company, people, weekend,
+currency and sample data. Money can be changed in
 **Organization → Regional and money → Currency**, using the real app's own
 control and its full `Intl` currency list.
 
@@ -46,7 +66,8 @@ with the chosen currency. Nothing converts and no exchange rate is used.
 
 `?currency=AED` (any supported code) presets the currency for that visit;
 an unknown code is ignored. The choice is remembered for the browser session,
-“Reset demo data” returns to USD, and an explicit settings save persists the
+“Reset demo data” returns to the region's own currency (AED in the Gulf, USD in
+the West), and an explicit settings save persists the
 chosen currency under the `demo:` keys. The Demo tools menu shows the current
 currency and, for an admin, a link to the settings screen.
 

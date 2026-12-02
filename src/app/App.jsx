@@ -29,6 +29,11 @@ const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const Consent = lazy(() => import("@/pages/Consent"));
 const EmployeeDetail = lazy(() => import("@/pages/EmployeeDetail"));
 const Employees = lazy(() => import("@/pages/Employees"));
+const DemoSites = lazy(() => import("@/demo/pages/DemoSites.jsx"));
+const DemoExpiring = lazy(() => import("@/demo/pages/DemoExpiring.jsx"));
+const DemoRoster = lazy(() => import("@/demo/pages/DemoRoster.jsx"));
+const DemoOnboarding = lazy(() => import("@/demo/pages/DemoOnboarding.jsx"));
+const DemoReports = lazy(() => import("@/demo/pages/DemoReports.jsx"));
 const LeaveRequests = lazy(() => import("@/pages/LeaveRequests"));
 const MeetingDetail = lazy(() => import("@/pages/MeetingDetail"));
 const MeetingRoom = lazy(() => import("@/pages/MeetingRoom"));
@@ -185,6 +190,11 @@ export default function App() {
 
                 <Route element={<ProtectedRoute roles={["admin", "hr"]} />}>
                   <Route path="/employees" element={<Employees />} />
+                  <Route path="/sites" element={<DemoSites />} />
+                  <Route path="/expiring" element={<DemoExpiring />} />
+                  <Route path="/roster" element={<DemoRoster />} />
+                  <Route path="/onboarding" element={<DemoOnboarding />} />
+                  <Route path="/monthly-reports" element={<DemoReports />} />
                   <Route path="/attendance" element={<AttendanceBoard />} />
                   <Route path="/leave/requests" element={<LeaveRequests />} />
                   <Route path="/payroll" element={<Payroll />} />

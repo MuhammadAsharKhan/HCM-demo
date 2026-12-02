@@ -16,7 +16,11 @@ import {
   exportEmployees,
   listEmployees,
 } from "@/api/employees.api";
-import { listDepartments, listDesignations } from "@/api/organization.api";
+import {
+  listDepartments,
+  listDesignations,
+  listSites,
+} from "@/api/organization.api";
 import { useAuth } from "@/hooks/useAuth";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useResource } from "@/hooks/useResource";
@@ -45,6 +49,7 @@ export default function Employees() {
   const [search, setSearch] = useState(() => searchParams.get("search") || "");
   const [departmentId, setDepartmentId] = useState("");
   const [designationId, setDesignationId] = useState("");
+  const [siteId, setSiteId] = useState("");
   const [status, setStatus] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -67,18 +72,20 @@ export default function Employees() {
         search: search || undefined,
         departmentId: departmentId || undefined,
         designationId: designationId || undefined,
+        siteId: siteId || undefined,
         status: status || undefined,
       }),
-    [page, search, departmentId, designationId, status]
+    [page, search, departmentId, designationId, siteId, status]
   );
 
   const { data: org } = useResource(
-    () => Promise.all([listDepartments(), listDesignations()]),
+    () => Promise.all([listDepartments(), listDesignations(), listSites()]),
     []
   );
 
   const departments = org?.[0]?.departments || [];
   const designations = org?.[1]?.designations || [];
+  const sites = org?.[2]?.sites || [];
   const employees = data?.employees || [];
   const pagination = data?.pagination;
 
@@ -86,6 +93,7 @@ export default function Employees() {
     setSearch("");
     setDepartmentId("");
     setDesignationId("");
+    setSiteId("");
     setStatus("");
     setPage(1);
   };
@@ -153,6 +161,13 @@ export default function Employees() {
       priority: 2,
       className: "text-muted",
       render: (employee) => employee.designation || "-",
+    },
+    {
+      key: "site",
+      header: "Site",
+      priority: 2,
+      className: "text-muted",
+      render: (employee) => employee.site || tr("No site"),
     },
     {
       key: "status",
@@ -235,6 +250,20 @@ export default function Employees() {
             })),
           },
           {
+            key: "site",
+            label: "Site",
+            allLabel: "All sites",
+            value: siteId,
+            onChange: (value) => {
+              setSiteId(value);
+              setPage(1);
+            },
+            options: sites.map((site) => ({
+              value: site.id,
+              label: site.name,
+            })),
+          },
+          {
             key: "status",
             label: "Status",
             allLabel: "All statuses",
@@ -260,11 +289,11 @@ export default function Employees() {
         empty={{
           icon: Users,
           title:
-            search || departmentId || designationId || status
+            search || departmentId || designationId || siteId || status
               ? "No employee matches these filters"
               : "No employees yet",
           description:
-            search || departmentId || designationId || status
+            search || departmentId || designationId || siteId || status
               ? "Try a different search or clear the filters."
               : isHr
                 ? "Register the first employee to start the records."

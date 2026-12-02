@@ -16,6 +16,7 @@ import KpiCard from "@/components/dashboard/KpiCard";
 import PayrollCard from "@/components/dashboard/PayrollCard";
 import RecentEmployeesCard from "@/components/dashboard/RecentEmployeesCard";
 import SetupChecklist from "@/components/dashboard/SetupChecklist";
+import SiteTodayCard from "@/components/dashboard/SiteTodayCard";
 import StatStrip from "@/components/dashboard/StatStrip";
 import SummaryCard from "@/components/dashboard/SummaryCard";
 import NextMeetingCard from "@/components/meetings/MeetingSpotlight";
@@ -251,6 +252,8 @@ export default function AdminDashboard({
           onAddEmployee={onAddEmployee}
         />
       </div>
+
+      <SiteTodayCard rows={data?.siteToday || []} loading={loading} />
 
       <section className="space-y-5 pt-5" aria-labelledby="company-analytics">
         <div className="relative overflow-hidden rounded-card bg-hero-gradient px-4 py-5 text-on-ink sm:px-6 sm:py-6">

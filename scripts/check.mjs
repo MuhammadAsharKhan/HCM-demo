@@ -1,5 +1,8 @@
-// The demo gates. `npm run check` runs all four and exits non-zero on failure.
+// The demo gates. `npm run check` runs every gate and exits non-zero on failure.
 //
+//   0. wiring   every demo wiring patch still matches MAIN end to end (skipped
+//               when there is no MAIN checkout, so a machine without it still
+//               runs the rest)
 //   1. parity   the mock still exports exactly what SYNC.json recorded
 //   2. bundle   the built bundle has no API base URL, secret, e-mail or real name
 //   3. browser  every screen works for each role and region with all external
@@ -33,6 +36,18 @@ const runNode = (args, label) => {
   );
   if (result.status !== 0) console.log(output.replace(/\0/g, "").slice(-2500));
 };
+
+/* --------------------------------------------------------------- 0. wiring */
+// The same ordered find/replace that sync:ui applies, run against MAIN first, so
+// a stale or dependent patch is named here instead of failing mid-sync. The
+// script reads MAIN's committed HEAD, never the working tree.
+const syncConfig = JSON.parse(await readFile(resolve(root, "sync.config.json"), "utf8"));
+const mainPath = resolve(root, process.env.HCM_DEMO_MAIN || syncConfig.mainPath || "../HCM");
+if (existsSync(resolve(mainPath, syncConfig.app))) {
+  runNode([resolve(root, "scripts", "check-wiring.mjs")], "every wiring patch still matches MAIN");
+} else {
+  console.log(`SKIP  every wiring patch still matches MAIN - no MAIN checkout at ${mainPath}`);
+}
 
 /* ---------------------------------------------------------------- 1. parity */
 const sync = JSON.parse(await readFile(resolve(root, "SYNC.json"), "utf8"));
@@ -92,13 +107,15 @@ if (!existsSync(dist)) {
     record(!pattern.test(text), `bundle has no ${label}`);
   }
 
-  // A demo address is fictional (.demo); example.com/you@company.com are the
-  // UI's own placeholders. Anything else would be a real address.
+  // A demo address is fictional (.demo or the reserved demo.test);
+  // example.com/you@company.com are the UI's own placeholders. Anything else
+  // would be a real address.
   const emails = [...text.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)]
     .map((match) => match[0])
     .filter(
       (address) =>
         !/@[a-z0-9-]+\.demo$/i.test(address) &&
+        !/@(?:[a-z0-9-]+\.)?demo\.test$/i.test(address) &&
         !/@example\.(com|org)$/i.test(address) &&
         address !== "you@company.com"
     );
@@ -123,6 +140,8 @@ if (!existsSync(dist)) {
     /^https:\/\/redux(-toolkit)?\.js\.org\//i,
     /^https:\/\/github\.com\//i,
     /^https:\/\/bit\.ly\//i,
+    // The demo's WhatsApp share buttons only build a wa.me link.
+    /^https:\/\/wa\.me\//i,
   ];
   const unexpectedUrls = [
     ...new Set(urls.filter((url) => !allowedUrls.some((pattern) => pattern.test(url)))),
@@ -345,7 +364,8 @@ if (CHROME && existsSync(dist)) {
       JSON.stringify(flow.guard)
     );
 
-    // Currency: USD by default, then AED and KWD through the real settings
+    // Currency: the region's own default (USD west, AED gulf), then AED and KWD
+    // through the real settings
     // control, carried into the dashboard, a run, a PDF and a CSV, in both
     // languages and widths and in both themes.
     const currency = await runCurrencyFlow({ origin: `http://127.0.0.1:${port}`, browser });
@@ -365,7 +385,7 @@ if (CHROME && existsSync(dist)) {
         scenario.english;
       record(
         passed,
-                    `${scenario.region}: USD default, AED and KWD in dashboard, run, PDF and CSV (AR/EN, 375/1280, light/dark); no stale codes`,
+                    `${scenario.region}: ${scenario.region === "gulf" ? "AED" : "USD"} default, AED and KWD in dashboard, run, PDF and CSV (AR/EN, 375/1280, light/dark); no stale codes`,
         scenario.error ??
           `default ${scenario.defaultDetail}; AED ${scenario.aedDetail}; KWD ${scenario.kwdDetail}; ${scenario.phoneDetail ?? ""}; stale=${scenario.staleDetail || "none"}; menu=${scenario.tools}`
       );

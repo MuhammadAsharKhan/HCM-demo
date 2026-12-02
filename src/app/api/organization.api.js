@@ -16,6 +16,16 @@ export const updateDepartment = (id, updates) =>
 
 export const deleteDepartment = (id) => remove(`/departments/${id}`);
 
+export const listSites = (query) =>
+  http.get("/sites", { params: query }).then(unwrap);
+
+export const createSite = (site) => http.post("/sites", site).then(unwrap);
+
+export const updateSite = (id, updates) =>
+  http.patch(`/sites/${id}`, updates).then(unwrap);
+
+export const deleteSite = (id) => remove(`/sites/${id}`);
+
 export const listDesignations = (query) =>
   http.get("/designations", { params: query }).then(unwrap);
 

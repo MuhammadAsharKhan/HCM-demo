@@ -44,7 +44,7 @@ const validate = (form) => {
   const emailError = validateEmail(form.email);
   if (emailError) errors.email = emailError;
 
-  if (!form.departmentId) errors.departmentId = "Choose a department";
+  if (!form.departmentId) errors.departmentId = tr("Choose a department");
   if (!isBusinessDate(form.joinDate)) errors.joinDate = "Choose a join date";
 
   const salary = Number(form.basicSalary);
@@ -157,7 +157,7 @@ export default function CreateHrModal({ open, onClose, onCreated }) {
           value={form.email}
           onChange={update("email")}
           error={fieldErrors.email}
-          hint="This is the sign-in address."
+          hint={tr("This is the sign-in address.")}
         />
 
         {error ? (
@@ -175,7 +175,7 @@ export default function CreateHrModal({ open, onClose, onCreated }) {
               disabled={loading}
             >
               <option value="">
-                {loading ? "Loading departments" : "Choose a department"}
+                {loading ? tr("Loading departments") : tr("Choose a department")}
               </option>
               {departments.map((department) => (
                 <option key={department.id} value={department.id}>

@@ -10,6 +10,7 @@ import {
   readDemoRegion,
   rememberDemoRegion,
 } from "../src/demo/demoMode.js";
+import { demoToday } from "../src/demo/clock.js";
 import { handleDemoRequest } from "../src/demo/mockApi.js";
 import { getDemoDb, resetDemoData, setDemoStorage } from "../src/demo/store.js";
 import { roundMoney } from "../src/demo/money.js";
@@ -49,14 +50,18 @@ const profiles = {
     timezone: "Europe/London",
     domain: "aldgate-finch.demo",
     taxLine: "Sample tax (illustrative only)",
+    headcount: 40,
+    departments: 5,
   },
   gulf: {
-    company: "Cedar & Dune Consulting",
-    currency: "USD",
-    weekend: [5, 6],
+    company: "Demo Facilities Services LLC",
+    currency: "AED",
+    weekend: [6, 0],
     timezone: "Asia/Dubai",
-    domain: "cedar-dune.demo",
+    domain: "demo.test",
     taxLine: null,
+    headcount: 45,
+    departments: 4,
   },
 };
 
@@ -88,14 +93,14 @@ for (const [region, expected] of Object.entries(profiles)) {
     const { employees, pagination } = (
       await call("get", "/employees?limit=100")
     ).data;
-    assert.equal(employees.length, 40);
-    assert.equal(pagination.total, 40);
+    assert.equal(employees.length, expected.headcount);
+    assert.equal(pagination.total, expected.headcount);
     assert.ok(
       db.employees.every((employee) => employee.email.endsWith(`@${expected.domain}`))
     );
 
     const { departments } = (await call("get", "/departments")).data;
-    assert.equal(departments.length, 5);
+    assert.equal(departments.length, expected.departments);
 
     const months = new Set(db.attendance.map((record) => record.date.slice(0, 7)));
     assert.ok(months.size >= 3, `attendance covers ${months.size} months`);
@@ -185,7 +190,9 @@ test("both profiles keep their dashboard and payroll totals consistent", async (
     await signIn("admin");
     const db = getDemoDb(readDemoRegion(storage));
     const dashboard = (await call("get", "/dashboard/admin")).data;
-    const today = new Date().toISOString().slice(0, 10);
+    // The demo's "today" is the newest seeded working day, never the real
+    // weekend or holiday date that has no sample attendance.
+    const today = demoToday();
     const present = db.attendance.filter(
       (record) =>
         record.date === today &&

@@ -13,7 +13,8 @@
     "preview": "vite preview",
     "sync:ui": "node scripts/sync-ui.mjs",
     "test": "node --import ./scripts/register-alias.mjs --test",
-    "check": "node --import ./scripts/register-alias.mjs scripts/check.mjs"
+    "check": "node --import ./scripts/register-alias.mjs scripts/check.mjs",
+    "check:wiring": "node scripts/check-wiring.mjs"
   },
   "dependencies": {
     "@vladmandic/face-api": "^1.7.15",

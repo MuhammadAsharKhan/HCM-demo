@@ -43,6 +43,13 @@ import {
 } from "./demoMode.js";
 import { unavailableMessage } from "./unavailable.js";
 import { createDemoSeed } from "./seed.js";
+import {
+  addIsoDays,
+  demoToday,
+  demoWeekStart,
+  parseIsoDate,
+  weekDatesFrom,
+} from "./clock.js";
 import { attachYearToDate, computePayrollMonth } from "./payrollEngine.js";
 import { decimalsFor, roundMoney, sumMoney } from "./money.js";
 import { parseCsv } from "./files/csv.js";
@@ -107,7 +114,7 @@ const dayView = (employeeId, dateIso) => {
   const record = attendanceRecord(employeeId, dateIso);
   const leave = approvedLeaveOn(employeeId, dateIso);
   const working = isWorkingDay(dateIso);
-  const future = dateIso > todayIso();
+  const future = dateIso > demoToday();
   const status = record
     ? record.status
     : leave
@@ -176,7 +183,7 @@ const attendanceMonth = (employeeId, month) => {
 };
 
 const leaveBalanceFor = (employee) => {
-  const year = new Date().getUTCFullYear();
+  const year = Number(demoToday().slice(0, 4));
   const requests = db().leaveRequests.filter(
     (request) =>
       request.employeeId === employee.id &&
@@ -536,16 +543,17 @@ const supportView = () => ({
     inPayrollWindow: false,
     isOpen: true,
     hours: { start: db().support.hoursStart, end: db().support.hoursEnd },
-    activeUntil: atMinutes(startOfDayUtc(new Date()), 18 * 60),
-    nextOpenAt: atMinutes(addDays(startOfDayUtc(new Date()), 1), 9 * 60),
+    activeUntil: atMinutes(parseIsoDate(demoToday()), 18 * 60),
+    nextOpenAt: atMinutes(addIsoDays(demoToday(), 1), 9 * 60),
   },
 });
 
 // ---- dashboard
 
 const rangeDates = (from, to) => {
-  const start = from ? new Date(`${from}T00:00:00Z`) : addDays(startOfDayUtc(new Date()), -29);
-  const end = to ? new Date(`${to}T00:00:00Z`) : startOfDayUtc(new Date());
+  const today = demoToday();
+  const start = from ? new Date(`${from}T00:00:00Z`) : addDays(parseIsoDate(today), -29);
+  const end = to ? new Date(`${to}T00:00:00Z`) : parseIsoDate(today);
   const dates = [];
   for (let date = start; date <= end; date = addDays(date, 1)) {
     dates.push(isoDate(date));
@@ -568,7 +576,12 @@ const monthlyPayrollSummary = () => {
   const run = db().payrollRuns[db().payrollRuns.length - 1];
   if (!run) return null;
   const nextPayday = new Date(`${run.payDate}T00:00:00Z`);
-  const dueInDays = Math.round((nextPayday - startOfDayUtc(new Date())) / 86400000);
+  const daysToPayday = Math.round(
+    (nextPayday - new Date(`${demoToday()}T00:00:00Z`)) / 86400000
+  );
+  // A pay date that has passed never shows as "due in -4 days": the answer
+  // says it is due now and marks it overdue, so the dashboard can say so.
+  const dueInDays = Math.max(0, daysToPayday);
   return {
     month: run.month,
     status: run.status,
@@ -577,6 +590,8 @@ const monthlyPayrollSummary = () => {
     processed: run.totals.employees,
     activeEmployees: headcountToday(),
     dueInDays,
+    overdue: daysToPayday < 0,
+    payDate: run.payDate,
   };
 };
 
@@ -597,7 +612,7 @@ const setupChecklist = () => {
 };
 
 const peopleDashboard = (withAnalytics) => {
-  const today = todayIso();
+  const today = demoToday();
   const working = isWorkingDay(today);
   const { present, late } = attendanceForDate(today);
   const onLeave = db().leaveRequests.filter(
@@ -611,7 +626,7 @@ const peopleDashboard = (withAnalytics) => {
   const decidable = db().leaveRequests.filter(
     (request) => request.status === "pending" && canDecideFor(viewer, request.employeeId)
   );
-  const week = rangeDates(isoDate(addDays(startOfDayUtc(new Date()), -6)), today).map(
+  const week = rangeDates(addIsoDays(today, -6), today).map(
     (date) => {
       const day = attendanceForDate(date);
       const dayExpected = isWorkingDay(date) ? expected : 0;
@@ -667,6 +682,26 @@ const peopleDashboard = (withAnalytics) => {
       String(employee.joinDate).startsWith(today.slice(0, 7))
     ).length,
     attendanceWeek: week,
+    // The dashboard's "By site today" card reads exactly this shape.
+    siteToday: (db().sites ?? []).map((site) => {
+      const views = activeEmployees()
+        .filter((employee) => employee.siteId === site.id)
+        .map((employee) => dayView(employee.id, today));
+      const count = (status) =>
+        views.filter((item) => item.status === status).length;
+      return {
+        siteId: site.id,
+        siteName: site.name,
+        employees: views.length,
+        present:
+          count("present") + count("half_day") + count("missing_checkout"),
+        late: count("late"),
+        absent: count("absent"),
+        onLeave: count("on_leave"),
+      };
+    }),
+    sitesCount: (db().sites ?? []).length,
+    expiringSoon: documentSummary(),
     latestPayroll: monthlyPayrollSummary(),
     monthlyPayroll: monthlyPayrollSummary(),
   };
@@ -788,17 +823,15 @@ const peopleDashboard = (withAnalytics) => {
     })),
     tenure: {
       underOneYear: db().employees.filter(
-        (employee) =>
-          employee.joinDate > isoDate(addDays(startOfDayUtc(new Date()), -365))
+        (employee) => employee.joinDate > addIsoDays(today, -365)
       ).length,
       oneToThreeYears: db().employees.filter(
         (employee) =>
-          employee.joinDate <= isoDate(addDays(startOfDayUtc(new Date()), -365)) &&
-          employee.joinDate > isoDate(addDays(startOfDayUtc(new Date()), -365 * 3))
+          employee.joinDate <= addIsoDays(today, -365) &&
+          employee.joinDate > addIsoDays(today, -365 * 3)
       ).length,
       overThreeYears: db().employees.filter(
-        (employee) =>
-          employee.joinDate <= isoDate(addDays(startOfDayUtc(new Date()), -365 * 3))
+        (employee) => employee.joinDate <= addIsoDays(today, -365 * 3)
       ).length,
     },
     auditFeed: db().audit.slice(0, 8).map((entry) => ({
@@ -818,14 +851,9 @@ route("get", "/dashboard/admin", ["admin"], () => ok(peopleDashboard(true)));
 route("get", "/dashboard/hr", ["admin", "hr"], () => ok(peopleDashboard(false)));
 route("get", "/dashboard/me", ["hr", "employee"], () => {
   const { employee } = selfEmployee();
-  const today = todayIso();
+  const today = demoToday();
   const todayView = dayView(employee.id, today);
-  const startOfWeek = startOfDayUtc(new Date());
-  const weekStart = addDays(
-    startOfWeek,
-    -((startOfWeek.getUTCDay() - db().company.weekStartsOn + 7) % 7)
-  );
-  const weekDates = rangeDates(isoDate(weekStart), today);
+  const weekDates = rangeDates(demoWeekStart(), today);
   const sumHours = (dates) =>
     dates.reduce(
       (sum, date) => sum + (attendanceRecord(employee.id, date)?.workedMinutes ?? 0),
@@ -867,6 +895,9 @@ const employeeFilters = (params) => {
   let list = [...db().employees];
   if (params.departmentId) {
     list = list.filter((employee) => employee.departmentId === params.departmentId);
+  }
+  if (params.siteId) {
+    list = list.filter((employee) => employee.siteId === params.siteId);
   }
   if (params.status) {
     list = list.filter((employee) => employee.status === params.status);
@@ -923,6 +954,9 @@ route("post", "/employees", ["admin", "hr"], (ctx) => {
     department: department.name,
     designationId: designation?.id ?? "",
     designation: designation?.name ?? "",
+    siteId: body.siteId || null,
+    siteName:
+      db().sites?.find((site) => site.id === body.siteId)?.name ?? "",
     joinDate: body.joinDate ?? todayIso(),
     exitDate: null,
     status: "active",
@@ -1197,10 +1231,15 @@ route("patch", "/employees/:id", ["admin", "hr"], (ctx) => {
   const fields = [
     "name", "email", "phone", "joinDate", "status", "gender", "dateOfBirth",
     "nationalId", "address", "addressLine1", "addressLine2", "region", "postalCode",
+    "siteId",
   ];
   fields.forEach((field) => {
     if (body[field] !== undefined) employee[field] = body[field];
   });
+  if (body.siteId !== undefined) {
+    employee.siteName =
+      db().sites?.find((site) => site.id === body.siteId)?.name ?? "";
+  }
   if (department) {
     employee.departmentId = department.id;
     employee.department = department.name;
@@ -1210,6 +1249,39 @@ route("patch", "/employees/:id", ["admin", "hr"], (ctx) => {
     employee.designation = designation.name;
   }
   employee.updatedAt = nowIso();
+  save();
+  return ok({
+    employee: serializeEmployeeForRole(requireUser().role, employee, employee.id),
+  });
+});
+
+route("patch", "/employees/:id/code", ["admin", "hr"], (ctx) => {
+  const employee = employeeById(ctx.params.id);
+  if (!employee) throw notFound("Employee not found");
+  const code = String(ctx.body?.code ?? "").trim().toUpperCase();
+  if (code.length < 2) throw badRequest("The employee code is required.");
+  if (
+    db().employees.some(
+      (item) => item.id !== employee.id && item.code.toUpperCase() === code
+    )
+  ) {
+    throw conflict("That employee code is already in use");
+  }
+  const before = employee.code;
+  employee.code = code;
+  employee.updatedAt = nowIso();
+  db().audit.unshift({
+    id: `audit-code-${Date.now()}`,
+    actorId: requireUser().id,
+    actorName: requireUser().name,
+    actorRole: requireUser().role,
+    action: "employee.code",
+    entity: "employee",
+    entityId: employee.id,
+    before: { code: before },
+    after: { code },
+    createdAt: nowIso(),
+  });
   save();
   return ok({
     employee: serializeEmployeeForRole(requireUser().role, employee, employee.id),
@@ -1458,35 +1530,52 @@ route("post", "/holidays/calendars/:id/import", ["admin"], () => notAvailable("h
 
 // ---- attendance
 
+const minutesOf = (time) => {
+  const [hour, minute] = String(time).split(":").map(Number);
+  return hour * 60 + minute;
+};
+
+const shiftOf = (employee) =>
+  db().shifts?.find((shift) => shift.id === employee.shiftId) ?? null;
+
 route("get", "/attendance/today", ["hr", "employee"], () => {
   const { employee } = selfEmployee();
-  const today = todayIso();
+  const today = demoToday();
   const view = dayView(employee.id, today);
   return ok({
     date: today,
     record: view.record,
     status: view.status,
+    shift: shiftOf(employee),
+    site: db().sites?.find((site) => site.id === employee.siteId) ?? null,
     canCheckIn: !view.record,
     canCheckOut: Boolean(view.record && !view.record.checkOut),
   });
 });
 
+// A check-in follows the shift, not the clock in the visitor's time zone: a
+// night-shift cleaner checks in just after 22:00 on the demo's working day.
 route("post", "/attendance/check-in", ["hr", "employee"], () => {
   const { employee } = selfEmployee();
-  const today = todayIso();
+  const today = demoToday();
   if (attendanceRecord(employee.id, today)) {
     throw badRequest("You already checked in today.");
   }
-  const now = new Date();
-  const minutes = now.getHours() * 60 + now.getMinutes();
+  const shift = shiftOf(employee);
+  const startMinutes = shift ? minutesOf(shift.start) : 9 * 60;
+  const offset = 3 + Math.floor(Math.random() * 10);
+  const checkIn = atMinutes(parseIsoDate(today), startMinutes + offset);
   const record = {
     id: `att-${employee.id}-${today}`,
     employeeId: employee.id,
     date: today,
-    checkIn: now.toISOString(),
+    shiftId: employee.shiftId ?? null,
+    siteId: employee.siteId ?? null,
+    checkIn,
     checkOut: null,
     source: "web",
-    status: minutes > 9 * 60 + db().company.graceMinutes ? "late" : "present",
+    status:
+      offset > db().company.graceMinutes ? "late" : "present",
     workedMinutes: 0,
     overtimeMinutes: 0,
     location: null,
@@ -1495,8 +1584,8 @@ route("post", "/attendance/check-in", ["hr", "employee"], () => {
     reviewStatus: "not_required",
     reviewComment: "",
     reviewedAt: null,
-    createdAt: now.toISOString(),
-    updatedAt: now.toISOString(),
+    createdAt: checkIn,
+    updatedAt: checkIn,
   };
   db().attendance.push(record);
   save();
@@ -1505,36 +1594,52 @@ route("post", "/attendance/check-in", ["hr", "employee"], () => {
 
 route("post", "/attendance/check-out", ["hr", "employee"], () => {
   const { employee } = selfEmployee();
-  const today = todayIso();
+  const today = demoToday();
   const record = attendanceRecord(employee.id, today);
   if (!record) throw badRequest("Check in first.");
   if (record.checkOut) throw badRequest("You already checked out today.");
-  const now = new Date();
-  record.checkOut = now.toISOString();
-  record.workedMinutes = Math.max(
-    0,
-    Math.round((now - new Date(record.checkIn)) / 60000) - 60
+  const shift = shiftOf(employee);
+  const startMinutes = shift ? minutesOf(shift.start) : 9 * 60;
+  const endMinutes = startMinutes + 480;
+  // Both branches stay on the demo's own day, so the month view never shows a
+  // check-out that happened on a different date than the check-in.
+  record.checkOut = atMinutes(
+    parseIsoDate(today),
+    shift ? endMinutes + 2 : 17 * 60
   );
-  record.updatedAt = now.toISOString();
+  record.workedMinutes = shift
+    ? 420
+    : Math.max(
+        0,
+        Math.round((new Date(record.checkOut) - new Date(record.checkIn)) / 60000) - 60
+      );
+  record.overtimeMinutes = 0;
+  record.updatedAt = record.checkOut;
   save();
   return ok({ record });
 });
 
 route("get", "/attendance/me", ["hr", "employee"], (ctx) => {
   const { employee } = selfEmployee();
-  return ok(attendanceMonth(employee.id, ctx.query.month || todayIso().slice(0, 7)));
+  return ok(
+    attendanceMonth(employee.id, ctx.query.month || demoToday().slice(0, 7))
+  );
 });
 
 route("get", "/attendance/employee/:employeeId", ["admin", "hr"], (ctx) => {
   const employee = employeeById(ctx.params.employeeId);
   if (!employee) throw notFound("Employee not found");
-  return ok(attendanceMonth(employee.id, ctx.query.month || todayIso().slice(0, 7)));
+  return ok(
+    attendanceMonth(employee.id, ctx.query.month || demoToday().slice(0, 7))
+  );
 });
 
 const boardRows = (params) => {
   const dates = rangeDates(params.from, params.to);
-  const employees = activeEmployees().filter((employee) =>
-    params.departmentId ? employee.departmentId === params.departmentId : true
+  const employees = activeEmployees().filter(
+    (employee) =>
+      (params.departmentId ? employee.departmentId === params.departmentId : true) &&
+      (params.siteId ? employee.siteId === params.siteId : true)
   );
   const rows = [];
   dates.forEach((date) => {
@@ -1546,6 +1651,10 @@ const boardRows = (params) => {
         name: employee.name,
         department: employee.department,
         designation: employee.designation,
+        siteId: employee.siteId ?? null,
+        siteName: employee.siteName ?? "",
+        shiftId: employee.shiftId ?? null,
+        shiftName: employee.shiftName ?? "",
         date,
         status: view.status,
         checkIn: view.record?.checkIn ?? null,
@@ -1565,10 +1674,14 @@ const boardRows = (params) => {
 };
 
 route("get", "/attendance/board", ["admin", "hr"], (ctx) => {
+  // A single date from the board's date picker is the whole range: the board
+  // must show the day the visitor picked, not a rolling week.
+  const pickedDate = ctx.query.date || "";
   const params = {
-    from: ctx.query.from || isoDate(addDays(startOfDayUtc(new Date()), -7)),
-    to: ctx.query.to || todayIso(),
+    from: ctx.query.from || (pickedDate || addIsoDays(demoToday(), -7)),
+    to: ctx.query.to || (pickedDate || demoToday()),
     departmentId: ctx.query.departmentId || "",
+    siteId: ctx.query.siteId || "",
   };
   let rows = boardRows(params);
   if (ctx.query.status) {
@@ -1603,6 +1716,7 @@ route("get", "/attendance/board", ["admin", "hr"], (ctx) => {
   const { slice, pagination } = paginate(rows, { ...ctx.query, limit: ctx.query.limit || 50 });
   return ok({
     date: params.to,
+    today: demoToday(),
     summaryScope: "range",
     rows: slice,
     summary,
@@ -1693,7 +1807,10 @@ route("delete", "/attendance/face/:employeeId/enroll", ["admin", "hr"], () => no
 
 route("get", "/leave/balance", ["hr", "employee"], () => {
   const { employee } = selfEmployee();
-  return ok({ year: new Date().getUTCFullYear(), balances: leaveBalanceFor(employee) });
+  return ok({
+    year: Number(demoToday().slice(0, 4)),
+    balances: leaveBalanceFor(employee),
+  });
 });
 
 route("get", "/leave/requests", ["admin", "hr", "employee"], (ctx) => {
@@ -2843,6 +2960,313 @@ route("post", "/platform/notifications/read-all", ["superadmin"], () => {
   return ok({});
 });
 route("post", "/platform/security/reset-2fa", ["superadmin"], () => notAvailable("platformResetTwoFactor"));
+
+// ---- sites, documents, shifts, roster, onboarding, reports
+
+const siteById = (id) => db().sites?.find((site) => site.id === id) ?? null;
+
+const daysUntil = (dateIso) =>
+  Math.round(
+    (new Date(`${dateIso}T00:00:00Z`) - new Date(`${demoToday()}T00:00:00Z`)) /
+      86400000
+  );
+
+// Every document with how long it has left, so the list, the summary and the
+// dashboard card all read the same number.
+const documentRows = () =>
+  (db().documents ?? [])
+    .map((document) => {
+      const daysLeft = daysUntil(document.expiresAt);
+      return {
+        ...clone(document),
+        siteName: siteById(document.siteId)?.name ?? "",
+        daysLeft,
+        expired: daysLeft < 0,
+        expiresWithin7: daysLeft >= 0 && daysLeft <= 7,
+      };
+    })
+    .sort((left, right) => left.daysLeft - right.daysLeft);
+
+const documentSummary = () => {
+  const rows = documentRows();
+  return {
+    total: rows.length,
+    expired: rows.filter((row) => row.expired).length,
+    within7: rows.filter((row) => row.expiresWithin7).length,
+    within30: rows.filter((row) => !row.expired && row.daysLeft <= 30).length,
+  };
+};
+
+const siteView = (date = demoToday()) => {
+  const sites = (db().sites ?? []).map((site) => {
+    const people = activeEmployees().filter(
+      (employee) => employee.siteId === site.id
+    );
+    const views = people.map((employee) => dayView(employee.id, date));
+    const count = (status) =>
+      views.filter((item) => item.status === status).length;
+    const attended =
+      count("present") + count("late") + count("missing_checkout") +
+      count("half_day") * 0.5;
+    const recorded =
+      count("present") + count("late") + count("half_day") +
+      count("absent") + count("missing_checkout");
+    return {
+      id: site.id,
+      name: site.name,
+      code: site.code ?? "",
+      city: site.city,
+      area: site.area,
+      address: site.address ?? "",
+      isActive: site.isActive !== false,
+      createdAt: site.createdAt ?? null,
+      kind: site.kind,
+      employees: people.length,
+      atWork:
+        count("present") + count("late") + count("half_day") +
+        count("missing_checkout"),
+      present: count("present"),
+      late: count("late"),
+      halfDay: count("half_day"),
+      missingCheckout: count("missing_checkout"),
+      absent: count("absent"),
+      onLeave: count("on_leave"),
+      off: count("off"),
+      expected: people.length,
+      attendanceRate: recorded
+        ? Math.round((attended / recorded) * 10000) / 10000
+        : 0,
+      shifts: [...new Set(people.map((employee) => employee.shiftName))].filter(
+        Boolean
+      ),
+      expiringDocuments: (db().documents ?? []).filter(
+        (document) =>
+          document.siteId === site.id &&
+          daysUntil(document.expiresAt) <= 30
+      ).length,
+    };
+  });
+  return {
+    date,
+    sites,
+    totals: {
+      sites: sites.length,
+      employees: sites.reduce((sum, site) => sum + site.employees, 0),
+      atWork: sites.reduce((sum, site) => sum + site.atWork, 0),
+      onLeave: sites.reduce((sum, site) => sum + site.onLeave, 0),
+      absent: sites.reduce((sum, site) => sum + site.absent, 0),
+    },
+  };
+};
+
+route("get", "/sites", ["admin", "hr"], (ctx) =>
+  ok(siteView(ctx.query.date || demoToday()))
+);
+
+route("post", "/sites", ["admin"], (ctx) => {
+  const body = ctx.body ?? {};
+  const name = String(body.name ?? "").trim();
+  if (name.length < 2) throw badRequest("The site name is required.");
+  if (db().sites?.some((site) => site.name.toLowerCase() === name.toLowerCase())) {
+    throw conflict("A site with that name already exists");
+  }
+  const site = {
+    id: `site-${Date.now()}`,
+    name,
+    code: String(body.code ?? "").trim(),
+    city: String(body.city ?? "").trim(),
+    area: "",
+    address: String(body.address ?? "").trim(),
+    isActive: body.isActive !== false,
+    kind: "",
+    createdAt: nowIso(),
+    updatedAt: nowIso(),
+  };
+  db().sites = [...(db().sites ?? []), site];
+  db().audit.unshift({
+    id: `audit-site-${Date.now()}`,
+    actorId: requireUser().id,
+    actorName: requireUser().name,
+    actorRole: requireUser().role,
+    action: "site.create",
+    entity: "site",
+    entityId: site.id,
+    before: null,
+    after: { summary: "created a site" },
+    createdAt: nowIso(),
+  });
+  save();
+  return ok({ site: clone(site) });
+});
+
+route("patch", "/sites/:id", ["admin"], (ctx) => {
+  const site = db().sites?.find((item) => item.id === ctx.params.id);
+  if (!site) throw notFound("Site not found");
+  const body = ctx.body ?? {};
+  for (const field of ["name", "code", "city", "address"]) {
+    if (body[field] !== undefined) site[field] = String(body[field]).trim();
+  }
+  if (body.isActive !== undefined) site.isActive = Boolean(body.isActive);
+  site.updatedAt = nowIso();
+  db().audit.unshift({
+    id: `audit-site-${Date.now()}`,
+    actorId: requireUser().id,
+    actorName: requireUser().name,
+    actorRole: requireUser().role,
+    action: "site.update",
+    entity: "site",
+    entityId: site.id,
+    before: null,
+    after: { summary: "updated a site" },
+    createdAt: nowIso(),
+  });
+  save();
+  return ok({ site: clone(site) });
+});
+
+route("delete", "/sites/:id", ["admin"], (ctx) => {
+  const site = db().sites?.find((item) => item.id === ctx.params.id);
+  if (!site) throw notFound("Site not found");
+  if (db().employees.some((employee) => employee.siteId === site.id)) {
+    throw conflict("Move the people on this site before deleting it");
+  }
+  db().sites = (db().sites ?? []).filter((item) => item.id !== site.id);
+  save();
+  return ok({});
+});
+
+route("get", "/shifts", ["admin", "hr"], () =>
+  ok({ shifts: clone(db().shifts ?? []) })
+);
+
+route("get", "/documents/expiring", ["admin", "hr"], (ctx) => {
+  const within = Math.max(0, Number(ctx.query.within ?? 30) || 30);
+  const rows = documentRows().filter(
+    (row) => row.daysLeft <= within && (within >= 0 || row.expired)
+  );
+  return ok({
+    today: demoToday(),
+    within,
+    summary: documentSummary(),
+    documents: clone(rows),
+  });
+});
+
+route("get", "/documents/summary", ["admin", "hr"], () =>
+  ok({ today: demoToday(), ...documentSummary() })
+);
+
+route("get", "/roster", ["admin", "hr"], (ctx) => {
+  const weekStart = ctx.query.weekStart || demoWeekStart();
+  const days = weekDatesFrom(weekStart, 7).filter((date) => isWorkingDay(date));
+  const last = days[days.length - 1] ?? weekStart;
+  let rows = (db().roster ?? []).filter(
+    (row) => row.date >= weekStart && row.date <= last
+  );
+  if (ctx.query.siteId) {
+    rows = rows.filter((row) => row.siteId === ctx.query.siteId);
+  }
+  if (ctx.query.shiftId) {
+    rows = rows.filter((row) => row.shiftId === ctx.query.shiftId);
+  }
+  return ok({
+    weekStart,
+    today: demoToday(),
+    days,
+    shifts: clone(db().shifts ?? []),
+    sites: clone(db().sites ?? []),
+    rows: clone(rows),
+  });
+});
+
+route("get", "/onboarding", ["admin", "hr"], () => {
+  const today = demoToday();
+  const entries = (db().onboarding ?? []).map((entry) => {
+    const items = clone(entry.items);
+    const done = items.filter((item) => item.done).length;
+    return {
+      ...clone(entry),
+      items,
+      completed: done,
+      total: items.length,
+      daysSinceStart: Math.max(0, -daysUntil(entry.startDate)),
+    };
+  });
+  return ok({ today, entries });
+});
+
+// The monthly report: one row per site, with attendance, leave, overtime and
+// the month's payroll cost. The same numbers feed the print view.
+route("get", "/monthly-reports", ["admin", "hr"], (ctx) => {
+  const month = ctx.query.month || demoToday().slice(0, 7);
+  const employees = activeEmployees().filter(
+    (employee) =>
+      (ctx.query.siteId ? employee.siteId === ctx.query.siteId : true) &&
+      (ctx.query.departmentId
+        ? employee.departmentId === ctx.query.departmentId
+        : true) &&
+      (ctx.query.shiftId ? employee.shiftId === ctx.query.shiftId : true)
+  );
+  const payslips = db().payslips.filter((payslip) => payslip.month === month);
+  const rows = (db().sites ?? [])
+    .filter((site) => !ctx.query.siteId || site.id === ctx.query.siteId)
+    .map((site) => {
+      const people = employees.filter((employee) => employee.siteId === site.id);
+      const months = people.map((employee) =>
+        attendanceMonth(employee.id, month)
+      );
+      const total = (key) =>
+        months.reduce((sum, entry) => sum + (entry.summary[key] ?? 0), 0);
+      const attended =
+        total("present") + total("late") + total("missingCheckout") +
+        total("halfDay") * 0.5;
+      const recorded =
+        total("present") + total("late") + total("halfDay") +
+        total("absent") + total("missingCheckout");
+      const ids = new Set(people.map((employee) => employee.id));
+      return {
+        id: site.id,
+        siteId: site.id,
+        siteName: site.name,
+        city: site.city,
+        employees: people.length,
+        expectedDays: total("expectedDays"),
+        presentDays:
+          total("present") + total("late") + total("halfDay") +
+          total("missingCheckout"),
+        lateDays: total("late"),
+        absentDays: total("absent"),
+        onLeaveDays: total("onLeave"),
+        overtimeHours: Math.round(total("overtimeMinutes") / 60),
+        attendanceRate: recorded
+          ? Math.round((attended / recorded) * 10000) / 10000
+          : 0,
+        payrollCost: sumMoney(
+          payslips
+            .filter((payslip) => ids.has(payslip.employeeId))
+            .map((payslip) => payslip.gross ?? 0),
+          db().company.currency
+        ),
+      };
+    });
+  return ok({
+    month,
+    currency: db().company.currency,
+    today: demoToday(),
+    rows: clone(rows),
+    totals: {
+      employees: rows.reduce((sum, row) => sum + row.employees, 0),
+      lateDays: rows.reduce((sum, row) => sum + row.lateDays, 0),
+      absentDays: rows.reduce((sum, row) => sum + row.absentDays, 0),
+      onLeaveDays: rows.reduce((sum, row) => sum + row.onLeaveDays, 0),
+      overtimeHours: rows.reduce((sum, row) => sum + row.overtimeHours, 0),
+      payrollCost: sumMoney(
+        rows.map((row) => row.payrollCost),
+        db().company.currency
+      ),
+    },
+  });
+});
 
 // ---------------------------------------------------------------- dispatch
 

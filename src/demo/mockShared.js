@@ -134,12 +134,15 @@ const nationalIdFor = (employee, mask) => {
 };
 
 export const serializeEmployeeForRole = (role, employee, viewerId, options = {}) => {
+  const site = db().sites?.find((item) => item.id === employee.siteId) ?? null;
   const base = {
     id: employee.id,
     code: employee.code,
     name: employee.name,
     department: employee.department,
     designation: employee.designation,
+    siteId: employee.siteId ?? null,
+    site: site?.name ?? "",
     joinDate: employee.joinDate,
     exitDate: employee.exitDate ?? null,
     status: employee.status,

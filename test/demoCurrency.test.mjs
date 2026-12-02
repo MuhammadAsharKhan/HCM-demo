@@ -110,17 +110,31 @@ test("the shared formatter covers every required currency, normal and compact", 
   }
 });
 
-test("both regions start in USD with USD-sized sample salaries", () => {
+test("West starts in USD and Gulf starts in AED, each with natural salaries", () => {
+  // The West sample company is priced in USD; the Gulf cleaning company uses
+  // AED, the currency the Gulf screens are designed around.
+  const expected = {
+    west: { currency: "USD", min: 3000, max: 20000 },
+    gulf: { currency: "AED", min: 900, max: 7000 },
+  };
   for (const region of ["west", "gulf"]) {
     const db = createDemoSeed(region, new Date("2026-11-25T09:00:00Z"));
-    assert.equal(db.company.currency, DEMO_DEFAULT_CURRENCY, region);
-    assert.ok(db.payslips.every((payslip) => payslip.currency === "USD"));
-    assert.ok(db.payrollRuns.every((run) => run.currency === "USD"));
+    assert.equal(db.company.currency, expected[region].currency, region);
+    assert.ok(
+      db.payslips.every(
+        (payslip) => payslip.currency === expected[region].currency
+      )
+    );
+    assert.ok(
+      db.payrollRuns.every((run) => run.currency === expected[region].currency)
+    );
     assert.ok(
       db.employees.every(
-        (employee) => employee.basicSalary >= 3000 && employee.basicSalary <= 20000
+        (employee) =>
+          employee.basicSalary >= expected[region].min &&
+          employee.basicSalary <= expected[region].max
       ),
-      `${region} salaries are in a natural USD range`
+      `${region} salaries are in a natural ${expected[region].currency} range`
     );
   }
 });

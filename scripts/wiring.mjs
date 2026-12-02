@@ -8,7 +8,8 @@
 //
 // Every patch is an exact find/replace. The sync fails when a patch no longer
 // matches, which is what happens when MAIN changes the surrounding code, so a
-// silent drift is impossible.
+// silent drift is impossible. `npm run check:wiring` applies this list, in order,
+// to MAIN's committed HEAD and names the first patch and file that drifted.
 export const patches = [
   /* ------------------------------------------------------------ app shell */
   {
@@ -356,6 +357,67 @@ export const patches = [
     file: "components/ui/Showcase.jsx",
     find: `          message="Check your connection and try again."`,
     replace: `          message="This is the demo version. The full product includes this feature."`,
+  },
+
+  /* -------------------------------------- demo operations screens (Gulf) */
+  // Sites, expiring documents, the weekly roster, onboarding and the monthly
+  // report are demo-owned screens: MAIN's copies of these features are still
+  // uncommitted, so the demo ships its own pages and routes them here.
+  {
+    file: "App.jsx",
+    find: `const Employees = lazy(() => import("@/pages/Employees"));\n`,
+    replace: `const Employees = lazy(() => import("@/pages/Employees"));\nconst DemoSites = lazy(() => import("@/demo/pages/DemoSites.jsx"));\nconst DemoExpiring = lazy(() => import("@/demo/pages/DemoExpiring.jsx"));\nconst DemoRoster = lazy(() => import("@/demo/pages/DemoRoster.jsx"));\nconst DemoOnboarding = lazy(() => import("@/demo/pages/DemoOnboarding.jsx"));\nconst DemoReports = lazy(() => import("@/demo/pages/DemoReports.jsx"));\n`,
+  },
+  {
+    file: "App.jsx",
+    find: `                  <Route path="/employees" element={<Employees />} />\n                  <Route path="/attendance" element={<AttendanceBoard />} />`,
+    replace: `                  <Route path="/employees" element={<Employees />} />\n                  <Route path="/sites" element={<DemoSites />} />\n                  <Route path="/expiring" element={<DemoExpiring />} />\n                  <Route path="/roster" element={<DemoRoster />} />\n                  <Route path="/onboarding" element={<DemoOnboarding />} />\n                  <Route path="/monthly-reports" element={<DemoReports />} />\n                  <Route path="/attendance" element={<AttendanceBoard />} />`,
+  },
+  {
+    file: "config/menus.js",
+    find: `  CalendarCheck,\n  Clock,`,
+    replace: `  CalendarCheck,\n  CalendarClock,\n  ClipboardList,\n  Clock,`,
+  },
+  {
+    file: "config/menus.js",
+    find: `  Megaphone,\n  MoreHorizontal,`,
+    replace: `  MapPin,\n  Megaphone,\n  MoreHorizontal,`,
+  },
+  {
+    file: "config/menus.js",
+    count: 2,
+    find: `      { label: "Employees", to: "/employees", icon: Users },\n      { label: "Attendance", to: "/attendance", icon: Clock },`,
+    replace: `      { label: "Employees", to: "/employees", icon: Users },\n      { label: "Sites", to: "/sites", icon: MapPin },\n      { label: "Expiring soon", to: "/expiring", icon: CalendarClock },\n      { label: "Weekly roster", to: "/roster", icon: CalendarClock },\n      { label: "Onboarding", to: "/onboarding", icon: ClipboardList },\n      { label: "Monthly reports", to: "/monthly-reports", icon: BarChart3 },\n      { label: "Attendance", to: "/attendance", icon: Clock },`,
+  },
+
+  /* ------------------------------------------- the board starts today */
+  // The demo's "today" is the newest seeded working day, never a weekend or a
+  // public holiday with no sample attendance. See src/demo/clock.js.
+  {
+    file: "pages/AttendanceBoard.jsx",
+    find: `import { formatRatio, todayIso } from "@/lib/format";\n`,
+    replace: `import { formatRatio, todayIso } from "@/lib/format";\nimport { demoTodayIso } from "@/demo/clock.js";\n`,
+  },
+  {
+    file: "pages/AttendanceBoard.jsx",
+    count: 2,
+    find: `todayIso()`,
+    replace: `demoTodayIso()`,
+  },
+
+  /* ------------------------------------- demo operations locale sentences */
+  // The demo's own screens (sites, documents, roster, onboarding, reports)
+  // need their strings in both catalogs. They are added here, never by hand,
+  // so the next sync:ui keeps them.
+  {
+    file: "i18n/locales/en.json",
+    find: `  "Present today": "Present today",\n`,
+    replace: `  "Present today": "Present today",\n  "Sites": "Sites",\n  "Site": "Site",\n  "Expiring soon": "Expiring soon",\n  "Weekly roster": "Weekly roster",\n  "Onboarding": "Onboarding",\n  "Monthly reports": "Monthly reports",\n  "Shift": "Shift",\n  "Document": "Document",\n  "Documents": "Documents",\n  "Days left": "Days left",\n  "Expiry date": "Expiry date",\n  "Passport": "Passport",\n  "Emirates ID": "Emirates ID",\n  "Visa": "Visa",\n  "Labour card": "Labour card",\n  "Expired": "Expired",\n  "Expires today": "Expires today",\n  "In {days} days": "In {days} days",\n  "Share": "Share",\n  "Share on WhatsApp": "Share on WhatsApp",\n  "All sites": "All sites",\n  "All shifts": "All shifts",\n  "Within 7 days": "Within 7 days",\n  "Within 30 days": "Within 30 days",\n  "Print": "Print",\n  "Payroll cost": "Payroll cost",\n  "On leave days": "On leave days",\n  "Overtime hours": "Overtime hours",\n  "Completed {done} of {total}": "Completed {done} of {total}",\n  "Started {date}": "Started {date}",\n  "Onboarding checklist": "Onboarding checklist",\n  "Contract signed": "Contract signed",\n  "Emirates ID copied": "Emirates ID copied",\n  "Visa stamped": "Visa stamped",\n  "Medical check": "Medical check",\n  "Uniform issued": "Uniform issued",\n  "Site induction": "Site induction",\n  "Bank details": "Bank details",\n  "Morning": "Morning",\n  "Evening": "Evening",\n  "Night": "Night",\n  "Cleaner": "Cleaner",\n  "Driver": "Driver",\n  "Technician": "Technician",\n  "Site supervisor": "Site supervisor",\n  "Cleaning supervisor": "Cleaning supervisor",\n  "Operations manager": "Operations manager",\n  "Office administrator": "Office administrator",\n  "HR coordinator": "HR coordinator",\n  "No documents expire in this window": "No documents expire in this window",\n  "Sample data for a fictional company": "Sample data for a fictional company",\n  "Site attendance": "Site attendance",\n  "At work": "At work",\n  "Expiring": "Expiring",\n  "This week": "This week",\n  "Week of {date}": "Week of {date}",\n  "No sample data in this profile": "No sample data in this profile",\n  "Site teams, today's attendance and the documents that need attention.": "Site teams, today's attendance and the documents that need attention.",\n  "Passports, Emirates IDs, visas and labour cards, soonest first.": "Passports, Emirates IDs, visas and labour cards, soonest first.",\n  "The published week by site, shift and person.": "The published week by site, shift and person.",\n  "New joiners, their site and the checks still to finish.": "New joiners, their site and the checks still to finish.",\n  "Attendance, leave, overtime and payroll cost for one month.": "Attendance, leave, overtime and payroll cost for one month.",\n`,
+  },
+  {
+    file: "i18n/locales/ar.json",
+    find: `  "Present today": "الحاضرون اليوم",\n`,
+    replace: `  "Present today": "الحاضرون اليوم",\n  "Sites": "المواقع",\n  "Site": "الموقع",\n  "Expiring soon": "تنتهي قريبًا",\n  "Weekly roster": "الجدول الأسبوعي",\n  "Onboarding": "التهيئة",\n  "Monthly reports": "التقارير الشهرية",\n  "Shift": "الوردية",\n  "Document": "المستند",\n  "Documents": "المستندات",\n  "Days left": "الأيام المتبقية",\n  "Expiry date": "تاريخ الانتهاء",\n  "Passport": "جواز السفر",\n  "Emirates ID": "الهوية الإماراتية",\n  "Visa": "التأشيرة",\n  "Labour card": "بطاقة العمل",\n  "Expired": "منتهية",\n  "Expires today": "تنتهي اليوم",\n  "In {days} days": "خلال {days} يومًا",\n  "Share": "مشاركة",\n  "Share on WhatsApp": "مشاركة عبر واتساب",\n  "All sites": "كل المواقع",\n  "All shifts": "كل الورديات",\n  "Within 7 days": "خلال 7 أيام",\n  "Within 30 days": "خلال 30 يومًا",\n  "Print": "طباعة",\n  "Payroll cost": "تكلفة الرواتب",\n  "On leave days": "أيام الإجازة",\n  "Overtime hours": "ساعات العمل الإضافي",\n  "Completed {done} of {total}": "اكتمل {done} من {total}",\n  "Started {date}": "بدأ في {date}",\n  "Onboarding checklist": "قائمة التهيئة",\n  "Contract signed": "تم توقيع العقد",\n  "Emirates ID copied": "تم نسخ الهوية الإماراتية",\n  "Visa stamped": "تم ختم التأشيرة",\n  "Medical check": "الفحص الطبي",\n  "Uniform issued": "تم تسليم الزي",\n  "Site induction": "تعريف بالموقع",\n  "Bank details": "البيانات البنكية",\n  "Morning": "صباحي",\n  "Evening": "مسائي",\n  "Night": "ليلي",\n  "Cleaner": "عامل نظافة",\n  "Driver": "سائق",\n  "Technician": "فني",\n  "Site supervisor": "مشرف موقع",\n  "Cleaning supervisor": "مشرف نظافة",\n  "Operations manager": "مدير العمليات",\n  "Office administrator": "إداري مكتب",\n  "HR coordinator": "منسق الموارد البشرية",\n  "No documents expire in this window": "لا توجد مستندات تنتهي في هذه الفترة",\n  "Sample data for a fictional company": "بيانات تجريبية لشركة خيالية",\n  "Site attendance": "حضور المواقع",\n  "At work": "على رأس العمل",\n  "Expiring": "قريبة الانتهاء",\n  "This week": "هذا الأسبوع",\n  "Week of {date}": "أسبوع {date}",\n  "No sample data in this profile": "لا توجد بيانات تجريبية في هذا العرض",\n  "Site teams, today's attendance and the documents that need attention.": "فرق المواقع وحضور اليوم والمستندات التي تحتاج إلى متابعة.",\n  "Passports, Emirates IDs, visas and labour cards, soonest first.": "جوازات السفر والهويات الإماراتية والتأشيرات وبطاقات العمل، الأقرب انتهاءً أولًا.",\n  "The published week by site, shift and person.": "الأسبوع المنشور حسب الموقع والوردية والموظف.",\n  "New joiners, their site and the checks still to finish.": "الموظفون الجدد وموقعهم والفحوص المتبقية.",\n  "Attendance, leave, overtime and payroll cost for one month.": "الحضور والإجازات والعمل الإضافي وتكلفة الرواتب لشهر واحد.",\n`,
   },
 
   /* ------------------------------------------------ demo locale sentences */

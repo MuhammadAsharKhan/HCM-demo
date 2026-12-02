@@ -5,6 +5,7 @@ import AttendanceWeekCard from "@/components/dashboard/AttendanceWeekCard";
 import ApprovalsCard from "@/components/dashboard/ApprovalsCard";
 import KpiCard from "@/components/dashboard/KpiCard";
 import RecentEmployeesCard from "@/components/dashboard/RecentEmployeesCard";
+import SiteTodayCard from "@/components/dashboard/SiteTodayCard";
 import DataTable from "@/components/data/DataTable";
 import PageSection from "@/components/ui/PageSection";
 import { formatDate, formatRatio } from "@/lib/format";
@@ -174,6 +175,8 @@ export default function HrDashboard({
         onRetry={onRetry}
         onAddEmployee={onAddEmployee}
       />
+
+      <SiteTodayCard rows={data?.siteToday || []} loading={loading} />
 
       <section className="space-y-4 pt-4" aria-labelledby="team-analytics">
         <div>

@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Download, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import EmployeeAttendanceTab from "@/components/employees/EmployeeAttendanceTab";
+import EmployeeCodeModal from "@/components/employees/EmployeeCodeModal";
 import EmployeeFormModal from "@/components/employees/EmployeeFormModal";
 import EmployeeLeaveTab from "@/components/employees/EmployeeLeaveTab";
 import EmployeePayrollTab from "@/components/employees/EmployeePayrollTab";
@@ -48,6 +49,7 @@ export default function EmployeeDetail() {
   const [tab, setTab] = useState(TAB_IDS.profile);
   const [month, setMonth] = useState(deviceMonth());
   const [editOpen, setEditOpen] = useState(false);
+  const [codeOpen, setCodeOpen] = useState(false);
   const [salaryOpen, setSalaryOpen] = useState(false);
 
   const { data, loading, error, reload } = useResource(
@@ -130,6 +132,7 @@ export default function EmployeeDetail() {
             ) : null}
             {isAdmin ? (
               <>
+                <Button variant="secondary" onClick={() => setCodeOpen(true)}> {tr("Edit code")} </Button>
                 <Button variant="secondary" onClick={() => exportData("json")}>
                   <Download className="h-4 w-4" aria-hidden="true" /> {tr("Data JSON")} </Button>
                 <Button variant="secondary" onClick={() => exportData("pdf")}>
@@ -197,6 +200,19 @@ export default function EmployeeDetail() {
           onSaved={() => {
             setEditOpen(false);
             toast.success(tr("Employee updated"));
+            reload();
+          }}
+        />
+      ) : null}
+
+      {codeOpen ? (
+        <EmployeeCodeModal
+          open={codeOpen}
+          employee={profile}
+          onClose={() => setCodeOpen(false)}
+          onSaved={() => {
+            setCodeOpen(false);
+            toast.success(tr("Employee code updated"));
             reload();
           }}
         />

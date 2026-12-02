@@ -424,6 +424,10 @@ export const runCurrencyFlow = async ({ origin, browser }) => {
     });
     page.on("pageerror", (error) => errors.push(`${region}: ${error.message}`));
 
+    // The West sample company is priced in USD; the Gulf cleaning company is
+    // priced in AED, which is also its default.
+    const defaultCurrency = region === "gulf" ? "AED" : "USD";
+    const otherCurrencies = defaultCurrency === "AED" ? /\b(USD|GBP)\b/ : /\b(AED|GBP)\b/;
     const scenario = { region, defaults: false, aed: false, kwd: false };
     try {
       await page.goto(`${origin}/login?region=${region}`, {
@@ -433,15 +437,19 @@ export const runCurrencyFlow = async ({ origin, browser }) => {
       await page.waitForFunction(() => location.pathname === "/dashboard", {
         timeout: 20000,
       });
-      await page.waitForFunction(() => document.body.innerText.includes("USD"), {
-        timeout: 15000,
-      });
+      await page.waitForFunction(
+        (currency) => document.body.innerText.includes(currency),
+        { timeout: 15000 },
+        defaultCurrency
+      );
       await sleep(500);
       const initial = await page.evaluate(() => document.body.innerText);
       scenario.defaults =
-        moneyIn(initial, "USD", 2) &&
-        !/\b(GBP|AED|EUR|SAR|KWD)\b/.test(initial);
-      scenario.defaultDetail = initial.match(/USD[\s\u00a0][\d,]+\.\d{2}/)?.[0] ?? "";
+        moneyIn(initial, defaultCurrency, 2) && !otherCurrencies.test(initial);
+      scenario.defaultDetail =
+        initial.match(
+          new RegExp(`${defaultCurrency}[\\s\\u00a0][\\d,]+\\.\\d{2}`)
+        )?.[0] ?? "";
 
       // No currency text is left anywhere that shows money while USD is
       // selected. The settings picker itself is skipped: its option list is
@@ -451,7 +459,7 @@ export const runCurrencyFlow = async ({ origin, browser }) => {
         await page.goto(`${origin}${route}`, { waitUntil: "networkidle0" });
         await sleep(600);
         const text = await page.evaluate(() => document.body.innerText);
-        if (/\b(AED|GBP)\b/.test(text)) stale.push(route);
+        if (otherCurrencies.test(text)) stale.push(route);
       }
       scenario.noStale = stale.length === 0;
       scenario.staleDetail = stale.join(", ");

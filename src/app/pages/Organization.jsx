@@ -4,6 +4,7 @@ import DepartmentsPanel from "@/components/organization/DepartmentsPanel";
 import DesignationsPanel from "@/components/organization/DesignationsPanel";
 import HolidaysPanel from "@/components/organization/HolidaysPanel";
 import LeaveTypesPanel from "@/components/organization/LeaveTypesPanel";
+import SitesPanel from "@/components/organization/SitesPanel";
 import WorkSchedulesPanel from "@/components/organization/WorkSchedulesPanel";
 import PageHeader from "@/components/ui/PageHeader";
 import Tabs, { tabId, tabPanelId } from "@/components/ui/Tabs";
@@ -13,6 +14,7 @@ import { tr } from "@/i18n/translate";
 const TABS = [
   { id: "company", label: "Company" },
   { id: "departments", label: "Departments" },
+  { id: "sites", label: "Sites" },
   { id: "designations", label: "Designations" },
   { id: "leave-types", label: "Leave types" },
   { id: "work-schedules", label: "Work schedules" },
@@ -22,6 +24,7 @@ const TABS = [
 const PANELS = {
   company: CompanySettings,
   departments: DepartmentsPanel,
+  sites: SitesPanel,
   designations: DesignationsPanel,
   "leave-types": LeaveTypesPanel,
   "work-schedules": WorkSchedulesPanel,
@@ -38,7 +41,7 @@ export default function Organization() {
     <div className="space-y-6">
       <PageHeader
         title={tr("Organization")}
-        description={tr("Company rules, departments, designations, leave types, work schedules and holidays.")}
+        description={tr("Company rules, departments, sites, designations, leave types, work schedules and holidays.")}
       />
 
       <Tabs

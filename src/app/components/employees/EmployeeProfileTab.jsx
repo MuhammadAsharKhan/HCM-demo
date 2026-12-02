@@ -65,6 +65,7 @@ export default function EmployeeProfileTab({ employee, canManageFace = false }) 
           <Detail label={tr("Phone")} value={employee.phone} />
           <Detail label={tr("Department")} value={employee.department} />
           <Detail label={tr("Designation")} value={employee.designation} />
+          <Detail label={tr("Site")} value={employee.site || tr("No site")} />
           <div>
             <dt className="text-xs text-muted">{tr("Status")}</dt>
             <dd className="mt-1">

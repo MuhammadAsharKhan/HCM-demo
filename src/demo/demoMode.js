@@ -16,6 +16,7 @@ export const DEMO_DEFAULT_REGION = "west";
 export const DEMO_REGION_KEY = "demo:region";
 export const DEMO_BANNER_KEY = "demo:banner";
 export const DEMO_HINT_KEY = "demo:hint";
+export const DEMO_NOTE_KEY = "demo:note";
 
 // The one place the hint key is built. The hint is dismissed per role, and a
 // reset must forget every role's flag so the note appears again.
@@ -55,20 +56,47 @@ export const clearDemoHints = (storage = browserLocalStorage()) => {
       // Nothing was stored, so there is nothing to clear.
     }
   }
+  clearDemoNote(storage);
+};
+
+// The small "sample data" note in the demo tools menu is dismissible, and a
+// reset brings it back with the fresh data.
+export const isDemoNoteDismissed = (storage = browserLocalStorage()) => {
+  try {
+    return storage?.getItem(DEMO_NOTE_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
+export const dismissDemoNote = (storage = browserLocalStorage()) => {
+  try {
+    storage?.setItem(DEMO_NOTE_KEY, "1");
+  } catch {
+    // A blocked storage hides the note for this page only.
+  }
+};
+
+export const clearDemoNote = (storage = browserLocalStorage()) => {
+  try {
+    storage?.removeItem(DEMO_NOTE_KEY);
+  } catch {
+    // Nothing was stored.
+  }
 };
 
 // Each profile has its own fictional domain so the two sets of people never
 // share an address.
 export const DEMO_REGION_DOMAINS = {
   west: "aldgate-finch.demo",
-  gulf: "cedar-dune.demo",
+  gulf: "demo.test",
 };
 
 // The browser tab and page titles name the demo company before sign-in, when
 // the signed-in session does not carry one yet.
 export const DEMO_REGION_COMPANIES = {
   west: "Aldgate & Finch",
-  gulf: "Cedar & Dune Consulting",
+  gulf: "Demo Facilities Services LLC",
 };
 
 export const isDemoRegion = (value) =>
@@ -164,7 +192,7 @@ export const demoRoleEmails = (region = readDemoRegion()) => {
 
 export const DEMO_STORAGE_KEY = "demo:hcm.v1";
 export const DEMO_SESSION_KEY = "demo:session";
-export const DEMO_SCHEMA_VERSION = 2;
+export const DEMO_SCHEMA_VERSION = 3;
 
 // Money starts in USD in both regions. The region still chooses the company,
 // people, weekend and the rest of the sample data; it no longer chooses money.
