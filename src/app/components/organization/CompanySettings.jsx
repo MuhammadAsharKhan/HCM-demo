@@ -8,6 +8,7 @@ import ErrorState from "@/components/ui/ErrorState";
 import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
+import Switch from "@/components/ui/Switch";
 import { getSettings, updateSettings } from "@/api/settings.api";
 import { useAiAvailability } from "@/hooks/useAiAvailability";
 import DataAndSecurityPanel from "./DataAndSecurityPanel";
@@ -82,6 +83,10 @@ const toForm = (settings) => ({
       : String(settings.officeLng),
   radiusMeters: String(settings.radiusMeters ?? 150),
   weeklyHours: String(settings.weeklyHours ?? 40),
+  reminderDays: Array.isArray(settings.reminderDays) && settings.reminderDays.length > 0
+    ? settings.reminderDays.join(", ")
+    : "60, 30, 7",
+  employeeRemindersEnabled: settings.employeeRemindersEnabled !== false,
 });
 
 const toPayload = (form) => ({
@@ -107,6 +112,12 @@ const toPayload = (form) => ({
   officeLng: form.officeLng === "" ? null : Number(form.officeLng),
   radiusMeters: Number(form.radiusMeters),
   weeklyHours: Number(form.weeklyHours),
+  reminderDays: form.reminderDays
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .map(Number),
+  employeeRemindersEnabled: form.employeeRemindersEnabled === true,
 });
 
 const validate = (form) => {
@@ -146,6 +157,23 @@ const validate = (form) => {
   if (form.officeLng !== "") {
     const lng = Number(form.officeLng);
     if (!(lng >= -180 && lng <= 180)) errors.officeLng = "Longitude is -180 to 180";
+  }
+
+  const reminderDays = String(form.reminderDays)
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  if (reminderDays.length === 0) {
+    errors.reminderDays = "Add at least one reminder day";
+  } else if (reminderDays.length > 5) {
+    errors.reminderDays = "Use at most five reminder days";
+  } else if (
+    reminderDays.some((value) => {
+      const day = Number(value);
+      return !Number.isInteger(day) || day < 1 || day > 365;
+    })
+  ) {
+    errors.reminderDays = "Use whole numbers between 1 and 365";
   }
 
   return errors;
@@ -440,6 +468,27 @@ export default function CompanySettings() {
             <option value="previous_working_day">{tr("Pay the working day before")}</option>
             <option value="next_working_day">{tr("Pay the working day after")}</option>
           </Select>
+        </div>
+      </Card>
+
+      <Card className="p-6">
+        <h2 className="text-base font-semibold tracking-tight">{tr("Expiry reminders")}</h2>
+        <p className="mt-1 text-sm text-muted"> {tr("Admin and HR get an in-app notice this many days before a document, contract or probation date. The expiry day itself is always included.")} </p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <Input
+            label={tr("Reminder days")}
+            value={current.reminderDays}
+            onChange={update("reminderDays")}
+            error={fieldErrors.reminderDays}
+            inputMode="numeric"
+            hint={tr("Comma separated, up to five whole numbers from 1 to 365.")}
+          />
+          <Switch
+            label={tr("Remind employees about their own items")}
+            checked={current.employeeRemindersEnabled}
+            onChange={update("employeeRemindersEnabled")}
+            hint={tr("The employee hears at 30 and 7 days before their own document expires.")}
+          />
         </div>
       </Card>
 

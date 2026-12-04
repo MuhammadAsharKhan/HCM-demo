@@ -2,16 +2,19 @@
 // never counts backwards, the Gulf facilities company, its sites, documents,
 // roster and onboarding, and the WhatsApp share links that never call an API.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 import { addIsoDays, demoToday } from "../src/demo/clock.js";
 import {
+  DEMO_SCHEMA_VERSION,
   DEMO_STORAGE_KEY,
   demoRoleEmails,
   rememberDemoRegion,
 } from "../src/demo/demoMode.js";
 import { handleDemoRequest } from "../src/demo/mockApi.js";
-import { documentShareText, whatsAppLinkFor } from "../src/demo/opsShare.js";
+import { buildShareMessage } from "../src/app/lib/whatsapp.js";
 import { getDemoDb, resetDemoData, setDemoStorage } from "../src/demo/store.js";
 
 const memoryStorage = () => {
@@ -105,11 +108,39 @@ test("dashboard, board, by-site counts and the employee dashboard agree on today
     const boardRowTotal = board.rows.length;
     assert.ok(boardRowTotal >= bySite.totals.employees - 1, `${region}: board rows`);
 
+    const db = getDemoDb(region);
+    const employeeUser = db.users.find((user) => user.role === "employee");
+    const employee = db.employees.find((item) => item.id === employeeUser.employeeId);
+    const ownBoard = (
+      await call(
+        "get",
+        `/attendance/board?date=${today}&search=${encodeURIComponent(employee.code)}`
+      )
+    ).data;
+    assert.equal(ownBoard.rows.length, 1, `${region}: the employee's board row`);
+    const ownBoardStatus = ownBoard.rows[0].status;
+
     await signIn(region, "employee");
     const mine = (await call("get", "/dashboard/me")).data;
     assert.equal(mine.today.date, today, `${region}: employee dashboard date`);
+    assert.equal(
+      mine.today.status,
+      ownBoardStatus,
+      `${region}: the employee dashboard agrees with their board row`
+    );
     const todayView = (await call("get", "/attendance/today")).data;
     assert.equal(todayView.date, today, `${region}: check-in date`);
+    assert.equal(todayView.status, ownBoardStatus);
+
+    const myMonth = (
+      await call("get", `/attendance/me?month=${today.slice(0, 7)}`)
+    ).data;
+    const myDay = myMonth.days.find((day) => day.date === today);
+    assert.equal(
+      myDay.status,
+      ownBoardStatus,
+      `${region}: the employee's month view agrees too`
+    );
   }
 });
 
@@ -233,65 +264,107 @@ test("documents cover passports, IDs, visas and labour cards with live expiries"
   useRegion("gulf");
   const db = getDemoDb("gulf");
   const today = demoToday();
-  const kinds = new Set(db.documents.map((document) => document.kind));
-  ["passport", "emirates_id", "visa", "labour_card"].forEach((kind) =>
-    assert.ok(kinds.has(kind), `no ${kind} documents`)
+  const types = new Set(db.documents.map((document) => document.type));
+  ["passport", "emirates_id", "residence_visa", "labour_card"].forEach((type) =>
+    assert.ok(types.has(type), `no ${type} documents`)
   );
 
-  const expired = db.documents.filter(
-    (document) => daysBetween(today, document.expiresAt) < 0
-  );
+  const days = (document) => daysBetween(today, document.expiryDate);
+  const expired = db.documents.filter((document) => days(document) < 0);
   const within7 = db.documents.filter((document) => {
-    const days = daysBetween(today, document.expiresAt);
-    return days >= 0 && days <= 7;
+    const left = days(document);
+    return left >= 0 && left <= 7;
   });
   const within30 = db.documents.filter((document) => {
-    const days = daysBetween(today, document.expiresAt);
-    return days >= 0 && days <= 30;
+    const left = days(document);
+    return left >= 0 && left <= 30;
+  });
+  const within60 = db.documents.filter((document) => {
+    const left = days(document);
+    return left >= 0 && left <= 60;
   });
 
   assert.equal(expired.length, 2, "two documents are already expired");
   assert.equal(within7.length, 3, "three expire within a week");
-  assert.equal(within30.length, 6, "six expire within a month");
+  assert.equal(within30.length, 5, "five expire within a month");
+  assert.equal(within60.length, 8, "eight expire within two months");
   assert.ok(
     db.employees.some((employee) => employee.probationEndDate),
     "new joiners carry a contract and a probation date"
+  );
+
+  const reminders = db.notifications.filter((item) => item.type === "expiry");
+  assert.ok(reminders.length > 0, "the bell carries the expiry reminders");
+  assert.ok(
+    reminders.some((item) => item.userId === "user-admin") &&
+      reminders.some((item) => item.userId === "user-hr"),
+    "Admin and HR both receive them"
+  );
+  const keys = reminders.map((item) => `${item.userId}|${item.id}`);
+  assert.equal(new Set(keys).size, keys.length, "deduplicated per item and threshold");
+  [7, 30, 60].forEach((threshold) =>
+    assert.ok(
+      reminders.some((item) => item.title.includes(`in ${threshold} days`)),
+      `a reminder fires at ${threshold} days`
+    )
   );
 });
 
 test("the expiring list, its summary and the dashboard agree", async () => {
   useRegion("gulf");
   await signIn("gulf", "admin");
-  const documents = (await call("get", "/documents/expiring?within=30")).data;
+  const page = (await call("get", "/expiring?window=30")).data;
   const dashboard = (await call("get", "/dashboard/admin")).data;
 
-  assert.equal(documents.summary.expired, 2);
-  assert.equal(documents.summary.within7, 3);
-  assert.equal(documents.summary.within30, 6);
+  assert.equal(page.summary.expired, 2);
+  assert.equal(page.summary.within7, 3);
+  assert.equal(page.summary.within30, 5);
   assert.equal(dashboard.expiringSoon.expired, 2);
   assert.equal(dashboard.expiringSoon.within7, 3);
-  assert.equal(dashboard.expiringSoon.within30, 6);
+  assert.equal(dashboard.expiringSoon.within30, 5);
+  assert.equal(dashboard.expiry.expired, 2, "the dashboard card reads this summary");
+  assert.equal(dashboard.expiry.expiringSoon, 5);
   assert.ok(
-    documents.documents.every((document) => document.daysLeft <= 30),
-    "the list only holds documents inside the window"
+    page.items.every((item) => item.daysLeft <= 30),
+    "the list only holds items inside the window"
   );
   assert.equal(
-    documents.documents[0].daysLeft,
-    Math.min(...documents.documents.map((document) => document.daysLeft))
+    page.items[0].daysLeft,
+    Math.min(...page.items.map((item) => item.daysLeft))
   );
 });
 
-test("three new joiners have partly finished onboarding checklists", async () => {
+test("four new joiners have partly finished onboarding checklists", async () => {
   useRegion("gulf");
   await signIn("gulf", "admin");
-  const { entries } = (await call("get", "/onboarding")).data;
-  assert.equal(entries.length, 3);
-  for (const entry of entries) {
-    assert.ok(entry.completed > 0 && entry.completed < entry.total);
-    assert.equal(entry.completed, entry.items.filter((item) => item.done).length);
-    assert.ok(entry.siteName);
-    assert.ok(entry.startDate);
+  const db = getDemoDb("gulf");
+  assert.equal(db.onboarding.length, 4);
+
+  for (const entry of db.onboarding) {
+    const checklist = (await call("get", `/onboarding/employees/${entry.employeeId}`)).data;
+    assert.ok(checklist.progress.completed > 0);
+    assert.ok(checklist.progress.completed < checklist.progress.total);
+    assert.equal(
+      checklist.progress.completed,
+      checklist.items.filter((item) => item.completed).length
+    );
   }
+
+  const withChecklist = new Set(db.onboarding.map((entry) => entry.employeeId));
+  const without = db.employees.find(
+    (employee) => employee.status === "active" && !withChecklist.has(employee.id)
+  );
+  const started = (await call("post", `/onboarding/employees/${without.id}/start`)).data;
+  assert.equal(started.progress.completed, 0);
+  assert.ok(started.progress.total > 0);
+  const manual = started.items.find((item) => item.automatic === "none");
+  const toggled = (await call("patch", `/onboarding/items/${manual.id}`, {
+    completed: true,
+  })).data;
+  assert.equal(toggled.progress.completed, 1);
+
+  const template = (await call("get", "/onboarding/template")).data;
+  assert.ok(template.items.length > 0);
 });
 
 test("the roster is a working week by site and shift", async () => {
@@ -300,32 +373,37 @@ test("the roster is a working week by site and shift", async () => {
   const db = getDemoDb("gulf");
   const roster = (await call("get", "/roster")).data;
 
-  assert.ok(roster.days.length >= 3 && roster.days.length <= 5);
-  for (const date of roster.days) {
-    assert.equal(isWeekend(date, db.company.weekendDays), false);
-    assert.equal(
-      db.holidays.some((holiday) => holiday.date === date),
-      false
-    );
-  }
+  assert.equal(roster.dates.length, 7);
   assert.ok(
-    roster.rows.every((row) => roster.days.includes(row.date)),
-    "no roster row lands outside the published week"
+    roster.employees.every((employee) =>
+      employee.cells.every((cell) => roster.dates.includes(cell.date))
+    ),
+    "no roster cell lands outside the published week"
+  );
+  assert.equal(
+    db.roster.filter((row) => row.off).length,
+    2,
+    "two people have an Off day"
   );
   assert.ok(
-    roster.rows.every((row) => ["scheduled", "leave"].includes(row.status)),
-    "a roster row is either a shift or an approved leave"
+    db.roster.some((row) => row.shiftId),
+    "a few shifts are overridden"
   );
-  assert.ok(
-    roster.rows.every((row) => row.status !== "leave" || row.employeeName),
-    "a leave row still names the person"
+  const workingDates = roster.dates.filter(
+    (date) => !isWeekend(date, db.company.weekendDays)
   );
+  assert.equal(workingDates.length, 5);
 
   const mall = (await call("get", "/roster?siteId=site-mall")).data;
-  assert.ok(mall.rows.every((row) => row.siteId === "site-mall"));
+  assert.ok(mall.employees.length > 0);
+  assert.ok(mall.employees.every((employee) => employee.siteId === "site-mall"));
   const nights = (await call("get", "/roster?shiftId=shift-night")).data;
-  assert.ok(nights.rows.every((row) => row.shiftName === "Night"));
-  assert.ok(nights.rows.length > 0, "the mall and clinic cover nights");
+  assert.ok(nights.employees.every((employee) => employee.defaultShiftName === "Night"));
+  assert.ok(nights.employees.length > 0, "the mall and clinic cover nights");
+  const nightSites = new Set(
+    nights.employees.map((employee) => employee.siteId)
+  );
+  assert.ok(nightSites.has("site-mall") && nightSites.has("site-clinic"));
 });
 
 test("sites are real records: list, filter, create, edit and a safe delete", async () => {
@@ -357,7 +435,7 @@ test("sites are real records: list, filter, create, edit and a safe delete", asy
 
   await assert.rejects(
     () => call("delete", `/sites/${siteId}`),
-    /move the people/i,
+    /still assigned to employees/i,
     "a site with people on it cannot be deleted"
   );
 
@@ -382,31 +460,46 @@ test("sites are real records: list, filter, create, edit and a safe delete", asy
   );
 });
 
-test("the monthly report adds up per site", async () => {
+test("the monthly reports add up, per site and per employee", async () => {
   useRegion("gulf");
   await signIn("gulf", "admin");
-  const report = (await call("get", "/monthly-reports")).data;
+  const month = demoToday().slice(0, 7);
+  const bySite = (await call("get", `/monthly-reports/sites?month=${month}`)).data;
 
-  assert.equal(report.rows.length, 5);
+  assert.equal(bySite.rows.length, 5);
   assert.equal(
-    report.totals.employees,
-    report.rows.reduce((sum, row) => sum + row.employees, 0)
+    bySite.totals.employees,
+    bySite.rows.reduce((sum, row) => sum + row.employees, 0)
   );
   assert.equal(
-    report.totals.lateDays,
-    report.rows.reduce((sum, row) => sum + row.lateDays, 0)
+    bySite.totals.late,
+    bySite.rows.reduce((sum, row) => sum + row.late, 0)
   );
-  assert.equal(
-    report.totals.payrollCost,
-    Math.round(
-      report.rows.reduce((sum, row) => sum + row.payrollCost, 0) * 100
-    ) / 100
-  );
-  assert.ok(report.rows.every((row) => row.payrollCost >= 0));
+  assert.ok(bySite.rows.every((row) => row.employees >= 0));
 
-  const oneSite = (await call("get", "/monthly-reports?siteId=site-mall")).data;
+  const oneSite = (
+    await call("get", `/monthly-reports/sites?month=${month}&siteId=site-mall`)
+  ).data;
   assert.equal(oneSite.rows.length, 1);
   assert.ok(oneSite.rows[0].employees > 0);
+
+  const byEmployee = (
+    await call("get", `/monthly-reports/attendance?month=${month}`)
+  ).data;
+  assert.equal(byEmployee.totals.employees, byEmployee.rows.length);
+  assert.equal(
+    byEmployee.totals.present,
+    byEmployee.rows.reduce((sum, row) => sum + row.present, 0)
+  );
+
+  const payroll = (
+    await call("get", `/monthly-reports/payroll?month=${month}`)
+  ).data;
+  assert.ok(["draft", "approved", "finalized"].includes(payroll.status));
+  assert.equal(
+    payroll.totals.net,
+    Math.round(payroll.rows.reduce((sum, row) => sum + row.net, 0) * 100) / 100
+  );
 });
 
 test("the Gulf demo never claims WPS, gratuity or tax filing", () => {
@@ -439,19 +532,37 @@ test("a stored database from an older schema is discarded, not mixed in", () => 
     JSON.stringify({ version: 2, region: "gulf", seedId: "old-build" })
   );
   const db = getDemoDb("gulf");
-  assert.equal(db.version, 3);
+  assert.equal(db.version, DEMO_SCHEMA_VERSION);
   assert.equal(db.employees.length, 45);
 });
 
-test("WhatsApp buttons only build a link", () => {
-  const text = documentShareText({
-    employeeName: "Yousef Barakat",
-    label: "Visa",
-    expiresAt: "2026-12-04",
+test("the demo share dialog never opens WhatsApp and keeps the message neutral", () => {
+  const note = buildShareMessage("documentExpiry", "en", {
+    label: "Residence visa",
+    date: "04 December 2026",
   });
-  assert.ok(text.includes("Yousef Barakat"));
-  const link = whatsAppLinkFor(text);
-  assert.ok(link.startsWith("https://wa.me/?text="));
-  assert.ok(link.includes(encodeURIComponent("Yousef Barakat")));
-  assert.equal(link.split("?text=")[1].includes(" "), false);
+  assert.ok(note.includes("Residence visa"));
+  ["salary", "payslip", "IBAN", "AED", "passport number"].forEach((privateField) =>
+    assert.equal(note.toLowerCase().includes(privateField.toLowerCase()), false)
+  );
+
+  const button = readFileSync(
+    fileURLToPath(
+      new URL("../src/app/components/share/WhatsAppShareButton.jsx", import.meta.url)
+    ),
+    "utf8"
+  );
+  assert.equal(button.includes("buildWhatsAppLink"), false);
+  assert.ok(button.includes("DemoShareFooter"), "the demo dialog footer is wired in");
+  const footer = readFileSync(
+    fileURLToPath(
+      new URL("../src/demo/components/DemoShareFooter.jsx", import.meta.url)
+    ),
+    "utf8"
+  );
+  assert.ok(
+    footer.includes("Demo only. In the live system this opens WhatsApp."),
+    "the dialog says what the live system does"
+  );
+  assert.ok(footer.includes("Copy message"));
 });

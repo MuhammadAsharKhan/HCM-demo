@@ -1,6 +1,7 @@
 import Button from "@/components/ui/Button";
 import CopyButton from "@/components/ui/CopyButton";
 import Modal from "@/components/ui/Modal";
+import WhatsAppShareButton from "@/components/share/WhatsAppShareButton";
 import { tr } from "@/i18n/translate";
 
 export default function TemporaryPasswordModal({
@@ -9,6 +10,7 @@ export default function TemporaryPasswordModal({
   title = "Temporary password",
   accountName,
   password,
+  phone,
 }) {
   return (
     <Modal
@@ -31,6 +33,21 @@ export default function TemporaryPasswordModal({
         </div>
 
         <p className="text-xs text-muted"> {tr("The account must change this password at the first sign in. Closing this dialog removes the password from this screen.")} </p>
+
+        {phone ? (
+          <div className="space-y-2 border-t border-line-soft pt-3">
+            <p className="text-xs text-muted">
+              {tr(
+                "Send the sign-in link on WhatsApp. The password is never part of the message."
+              )}
+            </p>
+            <WhatsAppShareButton
+              kind="invitation"
+              phone={phone}
+              values={{ url: `${window.location.origin}/login` }}
+            />
+          </div>
+        ) : null}
       </div>
     </Modal>
   );

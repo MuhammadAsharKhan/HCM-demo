@@ -75,7 +75,7 @@ export default function Topbar() {
               </button>
             ) : null}
 
-            <p className="truncate font-display text-[17px] font-semibold tracking-[-0.02em] text-text">
+            <p className="line-clamp-2 font-display text-[17px] font-semibold leading-[1.15] tracking-[-0.02em] text-text">
               {tr(pageTitleFor(pathname))}
             </p>
           </div>

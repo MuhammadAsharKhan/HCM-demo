@@ -59,7 +59,7 @@ export default function LeaveDecisionModal({ open, request, decision, onClose, o
     <Modal
       open={open}
       onClose={close}
-      title={rejecting ? "Reject leave" : "Approve leave"}
+      title={rejecting ? tr("Reject leave") : tr("Approve leave")}
       description={
         request
           ? `${request.employeeName || "Employee"} · ${leaveTypeLabel(request.leaveTypeCode, request.leaveTypeName)}`
@@ -73,7 +73,7 @@ export default function LeaveDecisionModal({ open, request, decision, onClose, o
             onClick={handleSubmit}
             loading={saving}
           >
-            {rejecting ? "Reject" : "Approve"}
+            {rejecting ? tr("Reject") : tr("Approve")}
           </Button>
         </>
       }
@@ -111,8 +111,8 @@ export default function LeaveDecisionModal({ open, request, decision, onClose, o
           }}
           hint={
             rejecting
-              ? "Required. The employee reads this in the notification."
-              : "Optional. The employee reads this in the notification."
+              ? tr("Required. The employee reads this in the notification.")
+              : tr("Optional. The employee reads this in the notification.")
           }
         />
 

@@ -358,6 +358,7 @@ export default function Dashboard() {
                   title: "Employee account created",
                   accountName: `${result.employee.name} (${result.employee.code})`,
                   password: result.temporaryPassword,
+                  phone: result.employee?.phone ?? "",
                 });
               }
               reload();
@@ -380,6 +381,7 @@ export default function Dashboard() {
                   title: "HR account created",
                   accountName: `${result.user.name} (${result.user.email})`,
                   password: result.temporaryPassword,
+                  phone: result.employee?.phone ?? "",
                 });
               }
               reload();
@@ -396,6 +398,7 @@ export default function Dashboard() {
             title={temporary.title}
             accountName={temporary.accountName}
             password={temporary.password}
+            phone={temporary.phone}
           />
         </Suspense>
       ) : null}

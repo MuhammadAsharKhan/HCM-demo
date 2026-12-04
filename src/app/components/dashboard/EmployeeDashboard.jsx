@@ -1,6 +1,7 @@
 import { CalendarDays, Clock3, Megaphone, Wallet } from "lucide-react";
 import KpiCard from "@/components/dashboard/KpiCard";
 import MyDay from "@/components/dashboard/MyDay";
+import MyShiftCard from "@/components/roster/MyShiftCard";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { monthLabel } from "@/lib/time";
 import { tr } from "@/i18n/translate";
@@ -58,6 +59,8 @@ export default function EmployeeDashboard({ data, loading, error, onRetry }) {
       </div>
 
       <MyDay data={data} loading={loading} error={error} onRetry={onRetry} />
+
+      <MyShiftCard />
     </div>
   );
 }

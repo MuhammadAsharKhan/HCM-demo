@@ -131,7 +131,9 @@ export default function ImportCsvModal({ open, onClose, onImported }) {
               loading={importing}
               disabled={!file || !report || hasErrors}
             >
-              {report ? `Import ${report.validRows} rows` : "Import"}
+              {report
+                ? tr("Import {count} rows", { count: report.validRows })
+                : tr("Import")}
             </Button>
           </>
         )
@@ -141,7 +143,7 @@ export default function ImportCsvModal({ open, onClose, onImported }) {
         <div className="space-y-2">
           <Button variant="secondary" size="sm" onClick={handleTemplate}>
             <Download className="h-4 w-4" aria-hidden="true" /> {tr("Download template")} </Button>
-          <p className="text-xs text-muted"> {tr("Columns: code, name, email, phone, address, gender, dateOfBirth, department, designation, joinDate, status, basicSalary.")} </p>
+          <p className="text-xs text-muted"> {tr("Columns: code, name, email, phone, address, gender, dateOfBirth, department, designation, joinDate, status, basicSalary. Optional: contractEndDate, probationEndDate.")} </p>
         </div>
 
         <Input
@@ -151,7 +153,7 @@ export default function ImportCsvModal({ open, onClose, onImported }) {
           onChange={handleFile}
           disabled={Boolean(created)}
           className="h-auto py-2"
-          hint="One file, at most 1 MB."
+          hint={tr("One file, at most 1 MB.")}
         />
 
         {!created ? (

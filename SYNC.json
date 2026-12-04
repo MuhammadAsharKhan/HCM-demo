@@ -1,14 +1,14 @@
 {
-  "mainPath": "../HCM",
-  "mainCommit": "3b403ef2d07e585b1cb6c43d6add3a13e4053547",
-  "syncedAt": "2026-12-02T20:47:43.718Z",
-  "fileCount": 279,
-  "hash": "67f9705657a65416660653355ace38fda546358b1cfc28e1e6a3f3d150f675c1",
+  "mainPath": ".sync-tmp/main",
+  "mainCommit": "e6b8ae329ade0069e5f60b6b4b181641127c8445",
+  "syncedAt": "2026-12-04T21:42:52.750Z",
+  "fileCount": 299,
+  "hash": "5bc53843df5d2b6d5b5ec5f60b983820407f658716d4ce44ab7327697a724938",
   "wiring": {
-    "patches": 77,
+    "patches": 75,
     "files": [
-      "App.jsx",
       "components/SetupGate.jsx",
+      "components/dashboard/AdminDashboard.jsx",
       "components/layout/AppShell.jsx",
       "components/layout/AuthLayout.jsx",
       "components/layout/Footer.jsx",
@@ -16,8 +16,8 @@
       "components/layout/Topbar.jsx",
       "components/layout/UserMenu.jsx",
       "components/platform/PlatformShell.jsx",
+      "components/share/WhatsAppShareButton.jsx",
       "components/ui/Showcase.jsx",
-      "config/menus.js",
       "hooks/useBrand.js",
       "hooks/useCameraCheckIn.js",
       "hooks/useDocumentTitle.js",
@@ -97,6 +97,15 @@
       "getHrDashboard",
       "getMyDashboard"
     ],
+    "documents.api.js": [
+      "createDocument",
+      "deleteDocument",
+      "exportExpiring",
+      "getDocument",
+      "getExpiring",
+      "listDocuments",
+      "updateDocument"
+    ],
     "employeePrivacy.api.js": [
       "eraseEmployee",
       "exportEmployeeData"
@@ -155,11 +164,26 @@
       "rsvpMeeting",
       "updateMeeting"
     ],
+    "monthlyReports.api.js": [
+      "exportAttendanceReport",
+      "exportPayrollReport",
+      "exportSiteAttendanceReport",
+      "getAttendanceReport",
+      "getPayrollReport",
+      "getSiteAttendanceReport"
+    ],
     "notifications.api.js": [
       "getUnreadCount",
       "listNotifications",
       "markAllNotificationsRead",
       "markNotificationRead"
+    ],
+    "onboarding.api.js": [
+      "getEmployeeOnboarding",
+      "getOnboardingTemplate",
+      "saveOnboardingTemplate",
+      "setOnboardingItem",
+      "startEmployeeOnboarding"
     ],
     "organization.api.js": [
       "createDepartment",
@@ -250,6 +274,17 @@
       "listMyReports",
       "markMyReportSeen",
       "replyToMyReport"
+    ],
+    "roster.api.js": [
+      "acceptShiftSuggestions",
+      "copyPreviousWeek",
+      "createShift",
+      "getMyWeek",
+      "getRoster",
+      "getShiftSuggestions",
+      "listShifts",
+      "saveRoster",
+      "updateShift"
     ],
     "settings.api.js": [
       "getDataHosting",

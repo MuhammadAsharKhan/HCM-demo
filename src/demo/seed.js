@@ -219,13 +219,18 @@ const buildEmployee = (index, random, profile, scenarioDates = {}) => {
       Math.min(profile.salaryVariance, Math.round(base * 0.15))
     : profile.salaryVariance;
   const basic = base + Math.round(random() * variance);
-  const joinMonthsAgo = 3 + Math.round(random() * 60);
+  // Long enough tenure that almost everyone appears in every payroll month;
+  // the recent starters are the explicit new joiners below.
+  const joinMonthsAgo = 9 + Math.round(random() * 60);
   const office = profile.office;
   const demoScenario = EMPLOYEE_SCENARIOS[index] ?? "";
   const site =
     profile.sites?.find(
       (item) => item.id === profile.staffing?.sites?.[index]
-    ) ?? null;
+    ) ??
+    (profile.sites?.length && !profile.staffing?.sites?.length
+      ? profile.sites[index % profile.sites.length]
+      : null);
   const shift =
     profile.shifts?.find(
       (item) => item.id === profile.staffing?.shifts?.[index]
@@ -240,7 +245,7 @@ const buildEmployee = (index, random, profile, scenarioDates = {}) => {
     : office.address(index);
   const employee = {
     id: `emp-${pad(index + 1)}`,
-    code: `EMP-${pad(index + 1)}`,
+    code: `EMP-${String(index + 1).padStart(profile.employeeCodeDigits ?? 2, "0")}`,
     name,
     email: `${first.toLowerCase()}.${last.toLowerCase().replace(/[^a-z]/g, "")}@${profile.domain}`,
     phone: office.phone(index),
@@ -664,119 +669,216 @@ const buildSeed = (regionId, now) => {
     ? iso(workingDates[workingDates.length - 1])
     : iso(today);
 
-  // Documents: passport, Emirates ID, visa and labour card for most people.
-  // Two are already expired, three expire within a week and three more within
-  // a month, so the expiry screens have something real to show.
+  // Employee documents in the shape the real API stores (type, expiryDate,
+  // referenceNumber). Every date is relative to the demo's today, so the
+  // sample never goes stale: two items are already expired, three fall inside
+  // a week, five inside a month and eight inside two months.
   const documentKinds = [
-    { kind: "passport", label: "Passport", years: 10 },
-    { kind: "emirates_id", label: "Emirates ID", years: 5 },
-    { kind: "visa", label: "Visa", years: 2 },
-    { kind: "labour_card", label: "Labour card", years: 2 },
+    { type: "passport", years: 10 },
+    { type: "emirates_id", years: 5 },
+    { type: "residence_visa", years: 2 },
+    { type: "labour_card", years: 2 },
   ];
-  const forcedExpiries = {
-    "22:visa": -14,
-    "31:labour_card": -5,
-    "4:passport": 2,
-    "13:emirates_id": 4,
-    "27:visa": 6,
-    "9:labour_card": 18,
-    "18:passport": 24,
-    "35:emirates_id": 29,
+  const documentLabels = {
+    passport: "Passport",
+    emirates_id: "Emirates ID",
+    residence_visa: "Residence visa",
+    labour_card: "Labour card",
+    other: "Other document",
   };
+  // Exactly the thresholds the reminder settings use (60, 30, 7), so the
+  // bell carries real expiry items rather than only the general notices.
+  const forcedExpiries = {
+    "22:residence_visa": -14,
+    "31:labour_card": -5,
+    "4:passport": 7,
+    "13:emirates_id": 4,
+    "27:residence_visa": 6,
+    "9:labour_card": 18,
+    "18:passport": 30,
+    "1:passport": 31,
+    "10:emirates_id": 45,
+    "20:residence_visa": 60,
+  };
+  const westDocumentHolders = [2, 7, 12, 21];
   const documents = [];
-  if (profile.sites) {
-    employees.forEach((employee, index) => {
-      if (employee.status !== "active") return;
-      documentKinds.forEach((kind) => {
-        const offset =
-          forcedExpiries[`${index}:${kind.kind}`] ??
-          45 + Math.floor(random() * 820);
-        documents.push({
-          id: `doc-${employee.id}-${kind.kind}`,
-          employeeId: employee.id,
-          employeeName: employee.name,
-          employeeCode: employee.code,
-          siteId: employee.siteId,
-          kind: kind.kind,
-          label: kind.label,
-          number: `\u2022\u2022\u2022\u2022 ${1000 + ((index * 137 + kind.years * 89) % 9000)}`,
-          issuedAt: stepDate(demoDay, offset - kind.years * 365),
-          expiresAt: stepDate(demoDay, offset),
-        });
+  employees.forEach((employee, index) => {
+    if (employee.status !== "active") return;
+
+    const kinds =
+      profile.id === "gulf"
+        ? documentKinds
+        : westDocumentHolders.includes(index)
+          ? [...documentKinds.slice(0, 1), { type: "other", years: 1 }]
+          : [];
+
+    kinds.forEach((kind) => {
+      const key = kind.type === "other" ? `${index}:other` : `${index}:${kind.type}`;
+      const offset =
+        forcedExpiries[key] ?? 61 + Math.floor(random() * 800);
+      const label =
+        kind.type === "other"
+          ? "Work permit"
+          : documentLabels[kind.type] ?? documentLabels.other;
+      documents.push({
+        id: `doc-${employee.id}-${kind.type}`,
+        employeeId: employee.id,
+        type: kind.type,
+        label,
+        expiryDate: stepDate(demoDay, offset),
+        issueDate: stepDate(demoDay, offset - kind.years * 365),
+        referenceNumber: `${1000 + ((index * 137 + kind.years * 89) % 9000)}`,
+        notes: "",
+        createdAt: atMinutes(addDays(today, -300), 600),
+        updatedAt: atMinutes(addDays(today, -30), 600),
       });
     });
-  }
+  });
 
-  // A published week for every site team: the five working days of the demo's
-  // current week, with approved leave shown on the roster.
+  // The week's roster is a set of overrides: most people keep their default
+  // shift, a few swap shifts and two take an "Off" day. The demo's current
+  // week always has the sample.
   const roster = [];
-  if (profile.sites) {
-    const weekStart = (() => {
-      const date = asDate(demoDay);
-      const diff =
-        (date.getUTCDay() - (profile.company.weekStartsOn ?? 1) + 7) % 7;
-      return stepDate(demoDay, -diff);
-    })();
-    // Only working days are rostered: the week's public holiday is off for
-    // everyone, exactly as the dashboard and the board show it.
-    const weekDates = Array.from({ length: 7 }, (_, index) =>
-      stepDate(weekStart, index)
-    ).filter((date) => {
-      const weekday = asDate(date).getUTCDay();
-      return (
-        !profile.company.weekendDays.includes(weekday) &&
-        !holidays.some((holiday) => holiday.date === date)
-      );
-    });
-    employees.forEach((employee) => {
-      if (!employee.shiftId) return;
-      weekDates.forEach((date) => {
+  const weekStart = (() => {
+    const date = asDate(demoDay);
+    const diff = (date.getUTCDay() - (profile.company.weekStartsOn ?? 1) + 7) % 7;
+    return stepDate(demoDay, -diff);
+  })();
+  const weekDates = Array.from({ length: 7 }, (_, index) =>
+    stepDate(weekStart, index)
+  ).filter((date) => {
+    const weekday = asDate(date).getUTCDay();
+    return (
+      !profile.company.weekendDays.includes(weekday) &&
+      !holidays.some((holiday) => holiday.date === date)
+    );
+  });
+  const rostered = profile.id === "gulf"
+    ? employees.filter((employee) => employee.shiftId)
+    : employees.filter((employee) => employee.shiftName === "Day").slice(0, 8);
+  const offDays = profile.id === "gulf" ? 2 : 1;
+  rostered.forEach((employee, index) => {
+    const swap = rostered.length > 5 && index % 5 === 1 && weekDates[1];
+    if (swap) {
+      const other = profile.shifts.find((shift) => shift.id !== employee.shiftId);
+      if (other) {
         roster.push({
-          id: `roster-${employee.id}-${date}`,
-          date,
+          id: `roster-${employee.id}-${swap}`,
           employeeId: employee.id,
-          employeeName: employee.name,
-          employeeCode: employee.code,
-          siteId: employee.siteId,
-          siteName: employee.siteName,
-          shiftId: employee.shiftId,
-          shiftName: employee.shiftName,
-          status: leaveDays.has(`${employee.id}|${date}`) ? "leave" : "scheduled",
+          date: swap,
+          shiftId: other.id,
+          off: false,
         });
+      }
+    }
+    if (index < offDays && weekDates[2]) {
+      roster.push({
+        id: `roster-${employee.id}-${weekDates[2]}`,
+        employeeId: employee.id,
+        date: weekDates[2],
+        shiftId: null,
+        off: true,
       });
-    });
-  }
+    }
+  });
 
-  // Three new joiners with a partly finished checklist each.
-  const onboardingSteps = [
-    "contract",
-    "emirates_id",
-    "visa",
-    "medical",
-    "uniform",
-    "site_induction",
-    "bank_details",
+  // Four recent joiners have a partly finished checklist each: one is nearly
+  // done, one has just started and two are halfway. Everyone else has none,
+  // so "Start checklist" on the profile still has something to do.
+  const onboardingTitles = [
+    { title: "Documents received", automatic: "none" },
+    { title: "Contract signed", automatic: "none" },
+    { title: "Login created", automatic: "none" },
+    { title: "Privacy accepted", automatic: "privacy_accepted" },
+    { title: "First attendance recorded", automatic: "first_attendance" },
+    { title: "Policies shared", automatic: "none" },
   ];
+  const onboardingDone = { gulf: [5, 1, 3, 2], west: [4, 2] };
   const onboarding = (profile.staffing?.newJoiners ?? []).map(
     (joiner, position) => {
       const employee = employees[joiner.index];
-      const done = [5, 3, 2][position] ?? 0;
+      if (!employee) return null;
+      const done = onboardingDone[profile.id]?.[position] ?? 0;
       return {
         id: `onboarding-${employee.id}`,
         employeeId: employee.id,
-        employeeName: employee.name,
-        employeeCode: employee.code,
-        siteId: employee.siteId,
-        siteName: employee.siteName,
         startDate: employee.joinDate,
-        managerName: employees[0].name,
-        items: onboardingSteps.map((key, index) => ({
-          key,
-          done: index < done,
+        items: onboardingTitles.map((item, index) => ({
+          id: `onb-${employee.id}-${index + 1}`,
+          title: item.title,
+          automatic: item.automatic,
+          order: index,
+          completed: index < done,
+          completedAt:
+            index < done ? atMinutes(addDays(today, -index), 540) : null,
+          completedByName: index < done ? profile.adminName : null,
+          completionSource: index < done ? "manual" : null,
         })),
       };
     }
-  );
+  ).filter(Boolean);
+
+  // The bell carries what the expiry reminders would have said: every item
+  // that is 60, 30 or 7 days away, once per item, threshold and audience.
+  const reminderDays = [60, 30, 7];
+  const reminderNotifications = [];
+  const expiryRows = documents
+    .map((document) => ({
+      id: document.id,
+      employeeId: document.employeeId,
+      label: documentLabels[document.type] ?? document.label,
+      expiryDate: document.expiryDate,
+    }))
+    .concat(
+      employees
+        .filter((employee) => employee.status === "active")
+        .flatMap((employee) => [
+          ...(employee.contractEndDate
+            ? [
+                {
+                  id: employee.id,
+                  employeeId: employee.id,
+                  label: "Contract",
+                  expiryDate: employee.contractEndDate,
+                },
+              ]
+            : []),
+          ...(employee.probationEndDate
+            ? [
+                {
+                  id: employee.id,
+                  employeeId: employee.id,
+                  label: "Probation period",
+                  expiryDate: employee.probationEndDate,
+                },
+              ]
+            : []),
+        ])
+    );
+  expiryRows.forEach((item) => {
+    const employee = employees.find((row) => row.id === item.employeeId);
+    if (!employee || employee.status !== "active") return;
+    const daysLeft = Math.round(
+      (asDate(item.expiryDate) - asDate(demoDay)) / 86400000
+    );
+    if (!reminderDays.includes(daysLeft)) return;
+    for (const role of ["admin", "hr"]) {
+      reminderNotifications.push({
+        id: `notification-expiry-${role}-${item.id}-${daysLeft}`,
+        userId: role === "admin" ? "user-admin" : "user-hr",
+        type: "expiry",
+        title:
+          daysLeft === 0
+            ? `${item.label} expires today`
+            : `${item.label} expires in ${daysLeft} days`,
+        message: `${employee.name} (${employee.code}) · ${item.expiryDate}. Open Expiring soon to review.`,
+        link: "/expiring",
+        readAt: null,
+        createdAt: atMinutes(addDays(today, -1), 540 + daysLeft),
+        updatedAt: atMinutes(addDays(today, -1), 540 + daysLeft),
+      });
+    }
+  });
 
   // The rules the payroll screen edits are the same objects the engine reads,
   // so changing a rate and recalculating a draft changes the payslips.
@@ -1143,7 +1245,7 @@ const buildSeed = (regionId, now) => {
     payrollComponents,
     payrollTaxTables: profile.payroll.taxTables,
     announcements,
-    notifications,
+    notifications: [...notifications, ...reminderNotifications],
     audit: auditFeed,
     meetings,
     meetingRequests: [],

@@ -3,6 +3,7 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import StatusBadge from "@/components/ui/StatusBadge";
+import EmployeeDocumentsCard from "@/components/employees/EmployeeDocumentsCard";
 import { getEmployeeFaceStatus, removeEmployeeFace } from "@/api/attendance.api";
 import { listHolidayCalendars, listWorkSchedules } from "@/api/organization.api";
 import { useCompanyTimeZone } from "@/context/CompanyTimeContext";
@@ -24,7 +25,8 @@ const genderLabel = (value) => (GENDER_LABELS[value] ? tr(GENDER_LABELS[value]) 
 
 export default function EmployeeProfileTab({ employee, canManageFace = false }) {
   const timeZone = useCompanyTimeZone();
-  const { company } = useAuth();
+  const { company, user } = useAuth();
+  const canManageDocuments = user?.role === "admin" || user?.role === "hr";
   const nationalIdLabel = company?.nationalIdLabel?.trim() || tr("National ID");
   const { ask, dialogProps } = useConfirm();
 
@@ -76,6 +78,14 @@ export default function EmployeeProfileTab({ employee, canManageFace = false }) 
           <Detail label={tr("Holiday calendar")} value={calendarLabel} />
           <Detail label={tr("Join date")} value={formatDate(employee.joinDate)} />
           <Detail label={tr("Exit date")} value={employee.exitDate ? formatDate(employee.exitDate) : "-"} />
+          <Detail
+            label={tr("Contract end date")}
+            value={employee.contractEndDate ? formatDate(employee.contractEndDate) : "-"}
+          />
+          <Detail
+            label={tr("Probation end date")}
+            value={employee.probationEndDate ? formatDate(employee.probationEndDate) : "-"}
+          />
           <Detail label={tr("Date of birth")} value={employee.dateOfBirth ? formatDate(employee.dateOfBirth) : "-"} />
           <Detail label={tr("Gender")} value={genderLabel(employee.gender)} />
           {employee.nationalId ? (
@@ -150,6 +160,11 @@ export default function EmployeeProfileTab({ employee, canManageFace = false }) 
           <p className="mt-3 text-xs text-muted"> {tr("The template itself is never returned by the API or written to the audit log.")} </p>
         </Card>
       ) : null}
+
+      <EmployeeDocumentsCard
+        employeeId={employee.id}
+        canManage={canManageDocuments}
+      />
 
       <ConfirmDialog {...dialogProps} />
     </div>

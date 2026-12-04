@@ -76,10 +76,9 @@ export const DEMO_PROFILES = {
       city: "London",
       postalCode: (index) => ["EC3M 5AD", "EC2M 4AA", "E1 7AA", "EC4R 2YA"][index % 4],
       address: (index) => `${10 + index} Fenchurch Avenue, London`,
+      // 07700 900000 to 900999 is a reserved place: no real number.
       phone: (index) =>
-        `+44 7${(index % 9) + 1} ${String(200 + ((index * 37) % 700))} ${String(
-          1000 + ((index * 613) % 8999)
-        )}`,
+        `+44 7700 900${String(100 + (index % 900))}`,
       nationalId: (index) =>
         `QQ ${String(10 + index).padStart(2, "0")} ${20 + index} ${30 + index} C`,
     },
@@ -99,6 +98,26 @@ export const DEMO_PROFILES = {
       { month: 12, day: 28, name: "Boxing Day (substitute)" },
     ],
     names: westNames,
+    sites: [
+      { id: "site-head-office", name: "Head Office", city: "London", area: "Fenchurch Avenue", lat: 51.5142, lng: -0.0782, kind: "Office" },
+      { id: "site-warehouse", name: "Warehouse", city: "London", area: "Beckton", lat: 51.5155, lng: 0.0551, kind: "Warehouse" },
+      { id: "site-remote", name: "Remote Team", city: "Manchester", area: "Remote", lat: 53.4808, lng: -2.2426, kind: "Remote" },
+    ],
+    shifts: [
+      { id: "shift-day", name: "Day", start: "09:00", end: "17:00", breakMinutes: 60, crossesMidnight: false },
+    ],
+    staffing: {
+      sites: Array.from({ length: 40 }, (_, index) =>
+        ["site-head-office", "site-warehouse", "site-remote"][index % 3]
+      ),
+      shifts: Array.from({ length: 40 }, (_, index) =>
+        index < 8 ? "shift-day" : null
+      ),
+      newJoiners: [
+        { index: 3, joinedDaysAgo: 14 },
+        { index: 16, joinedDaysAgo: 22 },
+      ],
+    },
     adminName: "Eleanor Whitfield",
     salaries: {
       // USD-sized monthly salaries. Changing the company currency relabels
@@ -115,6 +134,8 @@ export const DEMO_PROFILES = {
       "des-procurement": 4400,
     },
     salaryVariance: 500,
+    // The West company keeps its shorter EMP-01 style code.
+    employeeCodeDigits: 2,
     payroll: {
       presetCode: "west-sample",
       presetName: "West sample rules (illustrative)",
@@ -245,8 +266,8 @@ export const DEMO_PROFILES = {
       city: "Dubai",
       postalCode: () => "00000",
       address: (index) => `${10 + index} Marina Walk, Dubai`,
-      phone: (index) =>
-        `+971 5${index % 9} ${100 + ((index * 53) % 899)} ${1000 + ((index * 617) % 8999)}`,
+      // +971 50 555 01xx is a reserved demo range: no real number.
+      phone: (index) => `+971 50 555 01${String(index % 100).padStart(2, "0")}`,
       nationalId: (index) => `784-198${8 + (index % 3)}-${1000000 + index * 137}`,
     },
     schedule: {
@@ -358,7 +379,7 @@ export const DEMO_PROFILES = {
         "shift-night", "shift-morning", "shift-morning", "shift-morning",
         "shift-night", "shift-morning", "shift-morning", "shift-morning",
         "shift-evening", "shift-morning", "shift-morning", "shift-morning",
-        "shift-evening", "shift-morning", "shift-morning", "shift-morning",
+        "shift-evening", "shift-morning", "shift-morning", "shift-night",
         "shift-night", "shift-morning", "shift-morning", "shift-morning",
         "shift-morning", "shift-morning", "shift-morning", "shift-morning",
         "shift-night", "shift-morning", "shift-morning", "shift-morning",
@@ -383,9 +404,12 @@ export const DEMO_PROFILES = {
         { index: 8, joinedDaysAgo: 12 },
         { index: 38, joinedDaysAgo: 19 },
         { index: 44, joinedDaysAgo: 26 },
+        { index: 41, joinedDaysAgo: 6 },
       ],
     },
     salaryVariance: 1500,
+    // EMP-0001 to EMP-0045, as the Gulf facilities company uses.
+    employeeCodeDigits: 4,
     payroll: {
       presetCode: "gulf-sample",
       presetName: "Gulf sample rules (illustrative)",

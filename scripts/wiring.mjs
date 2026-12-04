@@ -359,35 +359,14 @@ export const patches = [
     replace: `          message="This is the demo version. The full product includes this feature."`,
   },
 
-  /* -------------------------------------- demo operations screens (Gulf) */
-  // Sites, expiring documents, the weekly roster, onboarding and the monthly
-  // report are demo-owned screens: MAIN's copies of these features are still
-  // uncommitted, so the demo ships its own pages and routes them here.
+  /* --------------------------------------- payroll never counts backwards */
+  // The demo's payroll summary marks a passed pay date overdue with
+  // dueInDays = 0. Main's dashboard only knew "Due today", so the tag would
+  // have read "Due today" for a date that has already passed.
   {
-    file: "App.jsx",
-    find: `const Employees = lazy(() => import("@/pages/Employees"));\n`,
-    replace: `const Employees = lazy(() => import("@/pages/Employees"));\nconst DemoSites = lazy(() => import("@/demo/pages/DemoSites.jsx"));\nconst DemoExpiring = lazy(() => import("@/demo/pages/DemoExpiring.jsx"));\nconst DemoRoster = lazy(() => import("@/demo/pages/DemoRoster.jsx"));\nconst DemoOnboarding = lazy(() => import("@/demo/pages/DemoOnboarding.jsx"));\nconst DemoReports = lazy(() => import("@/demo/pages/DemoReports.jsx"));\n`,
-  },
-  {
-    file: "App.jsx",
-    find: `                  <Route path="/employees" element={<Employees />} />\n                  <Route path="/attendance" element={<AttendanceBoard />} />`,
-    replace: `                  <Route path="/employees" element={<Employees />} />\n                  <Route path="/sites" element={<DemoSites />} />\n                  <Route path="/expiring" element={<DemoExpiring />} />\n                  <Route path="/roster" element={<DemoRoster />} />\n                  <Route path="/onboarding" element={<DemoOnboarding />} />\n                  <Route path="/monthly-reports" element={<DemoReports />} />\n                  <Route path="/attendance" element={<AttendanceBoard />} />`,
-  },
-  {
-    file: "config/menus.js",
-    find: `  CalendarCheck,\n  Clock,`,
-    replace: `  CalendarCheck,\n  CalendarClock,\n  ClipboardList,\n  Clock,`,
-  },
-  {
-    file: "config/menus.js",
-    find: `  Megaphone,\n  MoreHorizontal,`,
-    replace: `  MapPin,\n  Megaphone,\n  MoreHorizontal,`,
-  },
-  {
-    file: "config/menus.js",
-    count: 2,
-    find: `      { label: "Employees", to: "/employees", icon: Users },\n      { label: "Attendance", to: "/attendance", icon: Clock },`,
-    replace: `      { label: "Employees", to: "/employees", icon: Users },\n      { label: "Sites", to: "/sites", icon: MapPin },\n      { label: "Expiring soon", to: "/expiring", icon: CalendarClock },\n      { label: "Weekly roster", to: "/roster", icon: CalendarClock },\n      { label: "Onboarding", to: "/onboarding", icon: ClipboardList },\n      { label: "Monthly reports", to: "/monthly-reports", icon: BarChart3 },\n      { label: "Attendance", to: "/attendance", icon: Clock },`,
+    file: "components/dashboard/AdminDashboard.jsx",
+    find: `  return {\n    label:\n      Number(payroll.dueInDays) === 0\n        ? tr("Due today")\n        : tr("Due in {days} days", {\n            days: Number(payroll.dueInDays) || 0,\n          }),\n    tone: "neutral",\n  };`,
+    replace: `  return {\n    label: payroll.overdue\n      ? tr("Overdue")\n      : Number(payroll.dueInDays) === 0\n        ? tr("Due today")\n        : tr("Due in {days} days", {\n            days: Number(payroll.dueInDays) || 0,\n          }),\n    tone: payroll.overdue ? "danger" : "neutral",\n  };`,
   },
 
   /* ------------------------------------------- the board starts today */
@@ -403,21 +382,6 @@ export const patches = [
     count: 2,
     find: `todayIso()`,
     replace: `demoTodayIso()`,
-  },
-
-  /* ------------------------------------- demo operations locale sentences */
-  // The demo's own screens (sites, documents, roster, onboarding, reports)
-  // need their strings in both catalogs. They are added here, never by hand,
-  // so the next sync:ui keeps them.
-  {
-    file: "i18n/locales/en.json",
-    find: `  "Present today": "Present today",\n`,
-    replace: `  "Present today": "Present today",\n  "Sites": "Sites",\n  "Site": "Site",\n  "Expiring soon": "Expiring soon",\n  "Weekly roster": "Weekly roster",\n  "Onboarding": "Onboarding",\n  "Monthly reports": "Monthly reports",\n  "Shift": "Shift",\n  "Document": "Document",\n  "Documents": "Documents",\n  "Days left": "Days left",\n  "Expiry date": "Expiry date",\n  "Passport": "Passport",\n  "Emirates ID": "Emirates ID",\n  "Visa": "Visa",\n  "Labour card": "Labour card",\n  "Expired": "Expired",\n  "Expires today": "Expires today",\n  "In {days} days": "In {days} days",\n  "Share": "Share",\n  "Share on WhatsApp": "Share on WhatsApp",\n  "All sites": "All sites",\n  "All shifts": "All shifts",\n  "Within 7 days": "Within 7 days",\n  "Within 30 days": "Within 30 days",\n  "Print": "Print",\n  "Payroll cost": "Payroll cost",\n  "On leave days": "On leave days",\n  "Overtime hours": "Overtime hours",\n  "Completed {done} of {total}": "Completed {done} of {total}",\n  "Started {date}": "Started {date}",\n  "Onboarding checklist": "Onboarding checklist",\n  "Contract signed": "Contract signed",\n  "Emirates ID copied": "Emirates ID copied",\n  "Visa stamped": "Visa stamped",\n  "Medical check": "Medical check",\n  "Uniform issued": "Uniform issued",\n  "Site induction": "Site induction",\n  "Bank details": "Bank details",\n  "Morning": "Morning",\n  "Evening": "Evening",\n  "Night": "Night",\n  "Cleaner": "Cleaner",\n  "Driver": "Driver",\n  "Technician": "Technician",\n  "Site supervisor": "Site supervisor",\n  "Cleaning supervisor": "Cleaning supervisor",\n  "Operations manager": "Operations manager",\n  "Office administrator": "Office administrator",\n  "HR coordinator": "HR coordinator",\n  "No documents expire in this window": "No documents expire in this window",\n  "Sample data for a fictional company": "Sample data for a fictional company",\n  "Site attendance": "Site attendance",\n  "At work": "At work",\n  "Expiring": "Expiring",\n  "This week": "This week",\n  "Week of {date}": "Week of {date}",\n  "No sample data in this profile": "No sample data in this profile",\n  "Site teams, today's attendance and the documents that need attention.": "Site teams, today's attendance and the documents that need attention.",\n  "Passports, Emirates IDs, visas and labour cards, soonest first.": "Passports, Emirates IDs, visas and labour cards, soonest first.",\n  "The published week by site, shift and person.": "The published week by site, shift and person.",\n  "New joiners, their site and the checks still to finish.": "New joiners, their site and the checks still to finish.",\n  "Attendance, leave, overtime and payroll cost for one month.": "Attendance, leave, overtime and payroll cost for one month.",\n`,
-  },
-  {
-    file: "i18n/locales/ar.json",
-    find: `  "Present today": "الحاضرون اليوم",\n`,
-    replace: `  "Present today": "الحاضرون اليوم",\n  "Sites": "المواقع",\n  "Site": "الموقع",\n  "Expiring soon": "تنتهي قريبًا",\n  "Weekly roster": "الجدول الأسبوعي",\n  "Onboarding": "التهيئة",\n  "Monthly reports": "التقارير الشهرية",\n  "Shift": "الوردية",\n  "Document": "المستند",\n  "Documents": "المستندات",\n  "Days left": "الأيام المتبقية",\n  "Expiry date": "تاريخ الانتهاء",\n  "Passport": "جواز السفر",\n  "Emirates ID": "الهوية الإماراتية",\n  "Visa": "التأشيرة",\n  "Labour card": "بطاقة العمل",\n  "Expired": "منتهية",\n  "Expires today": "تنتهي اليوم",\n  "In {days} days": "خلال {days} يومًا",\n  "Share": "مشاركة",\n  "Share on WhatsApp": "مشاركة عبر واتساب",\n  "All sites": "كل المواقع",\n  "All shifts": "كل الورديات",\n  "Within 7 days": "خلال 7 أيام",\n  "Within 30 days": "خلال 30 يومًا",\n  "Print": "طباعة",\n  "Payroll cost": "تكلفة الرواتب",\n  "On leave days": "أيام الإجازة",\n  "Overtime hours": "ساعات العمل الإضافي",\n  "Completed {done} of {total}": "اكتمل {done} من {total}",\n  "Started {date}": "بدأ في {date}",\n  "Onboarding checklist": "قائمة التهيئة",\n  "Contract signed": "تم توقيع العقد",\n  "Emirates ID copied": "تم نسخ الهوية الإماراتية",\n  "Visa stamped": "تم ختم التأشيرة",\n  "Medical check": "الفحص الطبي",\n  "Uniform issued": "تم تسليم الزي",\n  "Site induction": "تعريف بالموقع",\n  "Bank details": "البيانات البنكية",\n  "Morning": "صباحي",\n  "Evening": "مسائي",\n  "Night": "ليلي",\n  "Cleaner": "عامل نظافة",\n  "Driver": "سائق",\n  "Technician": "فني",\n  "Site supervisor": "مشرف موقع",\n  "Cleaning supervisor": "مشرف نظافة",\n  "Operations manager": "مدير العمليات",\n  "Office administrator": "إداري مكتب",\n  "HR coordinator": "منسق الموارد البشرية",\n  "No documents expire in this window": "لا توجد مستندات تنتهي في هذه الفترة",\n  "Sample data for a fictional company": "بيانات تجريبية لشركة خيالية",\n  "Site attendance": "حضور المواقع",\n  "At work": "على رأس العمل",\n  "Expiring": "قريبة الانتهاء",\n  "This week": "هذا الأسبوع",\n  "Week of {date}": "أسبوع {date}",\n  "No sample data in this profile": "لا توجد بيانات تجريبية في هذا العرض",\n  "Site teams, today's attendance and the documents that need attention.": "فرق المواقع وحضور اليوم والمستندات التي تحتاج إلى متابعة.",\n  "Passports, Emirates IDs, visas and labour cards, soonest first.": "جوازات السفر والهويات الإماراتية والتأشيرات وبطاقات العمل، الأقرب انتهاءً أولًا.",\n  "The published week by site, shift and person.": "الأسبوع المنشور حسب الموقع والوردية والموظف.",\n  "New joiners, their site and the checks still to finish.": "الموظفون الجدد وموقعهم والفحوص المتبقية.",\n  "Attendance, leave, overtime and payroll cost for one month.": "الحضور والإجازات والعمل الإضافي وتكلفة الرواتب لشهر واحد.",\n`,
   },
 
   /* ------------------------------------------------ demo locale sentences */
@@ -450,18 +414,8 @@ export const patches = [
   },
   {
     file: "i18n/locales/ar.json",
-    find: `    "DEMO_UNSUPPORTED": "غير متاح في النسخة التجريبية — هذه الميزة تحتاج إلى خادم حقيقي.",`,
-    replace: `    "DEMO_UNSUPPORTED": "هذه نسخة تجريبية. النسخة الكاملة تتضمن هذه الميزة.",`,
-  },
-  {
-    file: "i18n/locales/en.json",
-    find: `  "People Workspace demo with sample data. Nothing you enter is saved on a server.": "People Workspace demo with sample data. Nothing you enter is saved on a server.",`,
-    replace: `  "People Workspace demo with sample data. Nothing you enter is saved on a server.": "People Workspace demo with sample data. Nothing you enter leaves this browser.",`,
-  },
-  {
-    file: "i18n/locales/ar.json",
-    find: `  "People Workspace demo with sample data. Nothing you enter is saved on a server.": "نسخة \\u2066People Workspace\\u2069 التجريبية ببيانات نموذجية. لا يُحفظ أي شيء تُدخله على خادم.",`,
-    replace: `  "People Workspace demo with sample data. Nothing you enter is saved on a server.": "نسخة \\u2066People Workspace\\u2069 التجريبية ببيانات نموذجية. لا يغادر أي شيء تُدخله هذا المتصفح.",`,
+    find: `  "People Workspace demo with sample data. Nothing you enter is saved on a server.": "نسخة ⁦People Workspace⁩ التجريبية ببيانات نموذجية. لا يُحفظ أي شيء تُدخله على خادم.",`,
+    replace: `  "People Workspace demo with sample data. Nothing you enter is saved on a server.": "نسخة ⁦People Workspace⁩ التجريبية ببيانات نموذجية. لا يغادر أي شيء تُدخله هذا المتصفح.",`,
   },
   {
     file: "i18n/locales/en.json",
@@ -478,4 +432,42 @@ export const patches = [
     find: `export const SUMMARY_FALLBACK_NOTE =\n  "These lines were built from the same numbers on the server.";`,
     replace: `export const SUMMARY_FALLBACK_NOTE =\n  "These lines were built from the same numbers as the rest of the dashboard.";`,
   },
+  /* ------------------------------------------------ demo share dialog */
+  // The demo must not open WhatsApp or build a wa.me link. The same dialog
+  // shows the prepared message, a Copy button and the demo note; the phone
+  // number is not read at all. The privacy rule still holds: the message text
+  // never carries a salary, payslip line, leave reason or document number.
+  {
+    file: "components/share/WhatsAppShareButton.jsx",
+    find: `import { buildShareMessage, buildWhatsAppLink, canShare } from "@/lib/whatsapp";\n`,
+    replace: `import { buildShareMessage, canShare } from "@/lib/whatsapp";\nimport DemoShareFooter from "@/demo/components/DemoShareFooter.jsx";\n`,
+  },
+  {
+    file: "components/share/WhatsAppShareButton.jsx",
+    find: `  const message = buildShareMessage(kind, draftLanguage, values);\n  const link = buildWhatsAppLink(phone, message);\n  if (!link) return null;`,
+    replace: `  const message = buildShareMessage(kind, draftLanguage, values);\n  // The demo never opens WhatsApp and never builds a wa.me link.\n  if (!message) return null;`,
+  },
+  {
+    file: "components/share/WhatsAppShareButton.jsx",
+    find: `          footer={\n            <div className="flex justify-end gap-2">\n              <Button variant="secondary" onClick={() => setOpen(false)}>\n                {tr("Cancel")}\n              </Button>\n              <Button\n                as="a"\n                href={link}\n                target="_blank"\n                rel="noopener noreferrer"\n              >\n                {tr("Open WhatsApp")}\n              </Button>\n            </div>\n          }`,
+    replace: `          footer={<DemoShareFooter message={message} onClose={() => setOpen(false)} />}`,
+  },
+  {
+    file: "components/share/WhatsAppShareButton.jsx",
+    find: `          description={tr(\n            "The message is only a notification. Salary, payslip lines, leave reasons, document numbers and passwords are never included."\n          )}`,
+    replace: `          description={tr(\n            "The message is only a notification. Salary, payslip lines, leave reasons, document numbers and passwords are never included."\n          )}`,
+  },
+
+  /* ------------------------------------------- demo tools sentences */
+  {
+    file: "i18n/locales/en.json",
+    find: `  "Demo tools": "Demo tools",\n`,
+    replace: `  "Demo tools": "Demo tools",\n  "Sample data for a fictional company": "Sample data for a fictional company",\n  "Demo only. In the live system this opens WhatsApp.": "Demo only. In the live system this opens WhatsApp.",\n  "Copy message": "Copy message",\n  "Message copied": "Message copied",\n  "Could not copy the message": "Could not copy the message",\n`,
+  },
+  {
+    file: "i18n/locales/ar.json",
+    find: `  "Demo tools": "أدوات العرض التجريبي",\n`,
+    replace: `  "Demo tools": "أدوات العرض التجريبي",\n  "Sample data for a fictional company": "بيانات تجريبية لشركة خيالية",\n  "Demo only. In the live system this opens WhatsApp.": "للعرض التجريبي فقط. في النظام الفعلي تُفتح واتساب.",\n  "Copy message": "نسخ الرسالة",\n  "Message copied": "تم نسخ الرسالة",\n  "Could not copy the message": "تعذّر نسخ الرسالة",\n`,
+  },
+
 ];

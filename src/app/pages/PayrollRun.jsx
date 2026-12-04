@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import DataTable from "@/components/data/DataTable";
 import SampleDownloads from "@/demo/components/SampleDownloads.jsx";
 import PayslipDrawer from "@/components/payroll/PayslipDrawer";
+import WhatsAppShareButton from "@/components/share/WhatsAppShareButton";
 import PayrollSupportBanner from "@/components/support/PayrollSupportBanner";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -172,7 +173,7 @@ export default function PayrollRun() {
       header: "Gross",
       priority: 2,
       className: "whitespace-nowrap text-end tabular-nums",
-      render: (payslip) => formatMoney(payslip.gross),
+      render: (payslip) => formatMoney(payslip.earnedGross),
     },
     {
       key: "eligibleDays",
@@ -216,6 +217,19 @@ export default function PayrollRun() {
       priority: 3,
       className: "whitespace-nowrap text-end tabular-nums",
       render: (payslip) => formatMoney(payslip.tax),
+    },
+    {
+      key: "notify",
+      header: "",
+      priority: 3,
+      render: (payslip) =>
+        isFinalized ? (
+          <WhatsAppShareButton
+            kind="payslipReady"
+            phone={payslip.snapshot?.employeePhone}
+            values={{ month: monthLabel(run.month) }}
+          />
+        ) : null,
     },
   ];
 
@@ -340,7 +354,7 @@ export default function PayrollRun() {
         </Card>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard label={tr("Employees")} value={run.totals?.employees ?? 0} />
         <StatCard
           label={tr("Gross")}

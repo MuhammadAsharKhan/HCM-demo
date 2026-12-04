@@ -9,6 +9,7 @@ import ImportCsvModal from "@/components/employees/ImportCsvModal";
 import Avatar from "@/components/ui/Avatar";
 import Button from "@/components/ui/Button";
 import PageHeader from "@/components/ui/PageHeader";
+import Progress from "@/components/ui/Progress";
 import StatusBadge from "@/components/ui/StatusBadge";
 import TemporaryPasswordModal from "@/components/users/TemporaryPasswordModal";
 import {
@@ -51,6 +52,9 @@ export default function Employees() {
   const [designationId, setDesignationId] = useState("");
   const [siteId, setSiteId] = useState("");
   const [status, setStatus] = useState("");
+  const [onboarding, setOnboarding] = useState(
+    () => searchParams.get("onboarding") || ""
+  );
   const [formOpen, setFormOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [created, setCreated] = useState(null);
@@ -64,6 +68,11 @@ export default function Employees() {
     }
   }, [search, searchParams]);
 
+  useEffect(() => {
+    const next = searchParams.get("onboarding") || "";
+    if (next !== onboarding) setOnboarding(next);
+  }, [onboarding, searchParams]);
+
   const { data, loading, error, reload } = useResource(
     () =>
       listEmployees({
@@ -74,8 +83,9 @@ export default function Employees() {
         designationId: designationId || undefined,
         siteId: siteId || undefined,
         status: status || undefined,
+        onboarding: onboarding || undefined,
       }),
-    [page, search, departmentId, designationId, siteId, status]
+    [page, search, departmentId, designationId, siteId, status, onboarding]
   );
 
   const { data: org } = useResource(
@@ -95,6 +105,7 @@ export default function Employees() {
     setDesignationId("");
     setSiteId("");
     setStatus("");
+    setOnboarding("");
     setPage(1);
   };
 
@@ -106,6 +117,7 @@ export default function Employees() {
       setCreated({
         accountName: `${result.employee.name} (${result.employee.code})`,
         password: result.temporaryPassword,
+        phone: result.employee?.phone ?? "",
       });
     }
     setPage(1);
@@ -176,6 +188,23 @@ export default function Employees() {
       render: (employee) => <StatusBadge kind="employee" status={employee.status} />,
     },
     {
+      key: "onboarding",
+      header: "Onboarding",
+      priority: 2,
+      render: (employee) =>
+        employee.onboarding?.total > 0 ? (
+          <div className="w-28">
+            <Progress
+              value={employee.onboarding.completed}
+              max={employee.onboarding.total}
+              hint={`${employee.onboarding.completed}/${employee.onboarding.total}`}
+            />
+          </div>
+        ) : (
+          <span className="text-xs text-muted">{tr("Not started")}</span>
+        ),
+    },
+    {
       key: "joinDate",
       header: "Joined",
       priority: 3,
@@ -183,6 +212,9 @@ export default function Employees() {
       render: (employee) => formatDate(employee.joinDate),
     },
   ];
+
+  const hasFilters =
+    search || departmentId || designationId || siteId || status || onboarding;
 
   return (
     <div className="space-y-6">
@@ -274,6 +306,20 @@ export default function Employees() {
             },
             options: STATUS_FILTERS,
           },
+          {
+            key: "onboarding",
+            label: "Onboarding",
+            allLabel: "All onboarding states",
+            value: onboarding,
+            onChange: (value) => {
+              setOnboarding(value);
+              setPage(1);
+            },
+            options: [
+              { value: "incomplete", label: "Onboarding in progress" },
+              { value: "complete", label: "Onboarding complete" },
+            ],
+          },
         ]}
         onClear={clearFilters}
       />
@@ -288,13 +334,11 @@ export default function Employees() {
         onRowClick={(employee) => navigate(`/employees/${employee.id}`)}
         empty={{
           icon: Users,
-          title:
-            search || departmentId || designationId || siteId || status
-              ? "No employee matches these filters"
-              : "No employees yet",
-          description:
-            search || departmentId || designationId || siteId || status
-              ? "Try a different search or clear the filters."
+          title: hasFilters
+            ? "No employee matches these filters"
+            : "No employees yet",
+          description: hasFilters
+            ? "Try a different search or clear the filters."
               : isHr
                 ? "Register the first employee to start the records."
                 : "Employees appear here once HR adds them.",
@@ -337,6 +381,7 @@ export default function Employees() {
         title={tr("Employee account created")}
         accountName={created?.accountName}
         password={created?.password}
+        phone={created?.phone}
       />
     </div>
   );

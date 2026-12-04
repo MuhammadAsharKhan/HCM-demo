@@ -29,15 +29,16 @@ const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const Consent = lazy(() => import("@/pages/Consent"));
 const EmployeeDetail = lazy(() => import("@/pages/EmployeeDetail"));
 const Employees = lazy(() => import("@/pages/Employees"));
-const DemoSites = lazy(() => import("@/demo/pages/DemoSites.jsx"));
-const DemoExpiring = lazy(() => import("@/demo/pages/DemoExpiring.jsx"));
-const DemoRoster = lazy(() => import("@/demo/pages/DemoRoster.jsx"));
-const DemoOnboarding = lazy(() => import("@/demo/pages/DemoOnboarding.jsx"));
-const DemoReports = lazy(() => import("@/demo/pages/DemoReports.jsx"));
+const Expiring = lazy(() => import("@/pages/Expiring"));
+const Roster = lazy(() => import("@/pages/Roster"));
 const LeaveRequests = lazy(() => import("@/pages/LeaveRequests"));
 const MeetingDetail = lazy(() => import("@/pages/MeetingDetail"));
 const MeetingRoom = lazy(() => import("@/pages/MeetingRoom"));
 const Meetings = lazy(() => import("@/pages/Meetings"));
+const MonthlyReports = lazy(() => import("@/pages/MonthlyReports"));
+const MonthlyReportPrint = lazy(
+  () => import("@/pages/MonthlyReportPrint")
+);
 const MyAttendance = lazy(() => import("@/pages/MyAttendance"));
 const MyLeave = lazy(() => import("@/pages/MyLeave"));
 const MyPayslips = lazy(() => import("@/pages/MyPayslips"));
@@ -152,6 +153,12 @@ export default function App() {
 
             <Route element={<ProtectedRoute />}>
               <Route path="/meetings/:id/room" element={<MeetingRoom />} />
+              <Route element={<ProtectedRoute roles={["admin", "hr"]} />}>
+                <Route
+                  path="/monthly-reports/print"
+                  element={<MonthlyReportPrint />}
+                />
+              </Route>
               <Route element={<AuthLayout />}>
                 <Route path="/consent" element={<Consent />} />
                 <Route
@@ -190,15 +197,13 @@ export default function App() {
 
                 <Route element={<ProtectedRoute roles={["admin", "hr"]} />}>
                   <Route path="/employees" element={<Employees />} />
-                  <Route path="/sites" element={<DemoSites />} />
-                  <Route path="/expiring" element={<DemoExpiring />} />
-                  <Route path="/roster" element={<DemoRoster />} />
-                  <Route path="/onboarding" element={<DemoOnboarding />} />
-                  <Route path="/monthly-reports" element={<DemoReports />} />
+                  <Route path="/expiring" element={<Expiring />} />
+                  <Route path="/roster" element={<Roster />} />
                   <Route path="/attendance" element={<AttendanceBoard />} />
                   <Route path="/leave/requests" element={<LeaveRequests />} />
                   <Route path="/payroll" element={<Payroll />} />
                   <Route path="/payroll/:id" element={<PayrollRun />} />
+                  <Route path="/monthly-reports" element={<MonthlyReports />} />
                 </Route>
 
                 <Route element={<ProtectedRoute roles={["hr", "employee"]} />}>

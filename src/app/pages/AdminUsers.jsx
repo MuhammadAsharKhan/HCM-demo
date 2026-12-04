@@ -55,6 +55,7 @@ export default function AdminUsers() {
         title: "HR account created",
         accountName: `${result.user.name} (${result.user.email})`,
         password: result.temporaryPassword,
+        phone: result.employee?.phone ?? "",
       });
     }
     setPage(1);
@@ -231,6 +232,7 @@ export default function AdminUsers() {
         title={temporary?.title}
         accountName={temporary?.accountName}
         password={temporary?.password}
+        phone={temporary?.phone}
       />
 
       <ConfirmDialog {...dialogProps} />

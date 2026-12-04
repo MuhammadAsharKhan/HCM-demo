@@ -11,6 +11,7 @@ import {
   Wallet,
 } from "lucide-react";
 import AttendanceWeekCard from "@/components/dashboard/AttendanceWeekCard";
+import ExpiryCard from "@/components/dashboard/ExpiryCard";
 import ApprovalsCard from "@/components/dashboard/ApprovalsCard";
 import KpiCard from "@/components/dashboard/KpiCard";
 import PayrollCard from "@/components/dashboard/PayrollCard";
@@ -62,13 +63,14 @@ const payrollTag = (payroll) => {
     return { label: tr("Finalized"), tone: "success" };
   }
   return {
-    label:
-      Number(payroll.dueInDays) === 0
+    label: payroll.overdue
+      ? tr("Overdue")
+      : Number(payroll.dueInDays) === 0
         ? tr("Due today")
         : tr("Due in {days} days", {
             days: Number(payroll.dueInDays) || 0,
           }),
-    tone: "neutral",
+    tone: payroll.overdue ? "danger" : "neutral",
   };
 };
 
@@ -254,6 +256,8 @@ export default function AdminDashboard({
       </div>
 
       <SiteTodayCard rows={data?.siteToday || []} loading={loading} />
+
+      <ExpiryCard expiry={data?.expiry} loading={loading} />
 
       <section className="space-y-5 pt-5" aria-labelledby="company-analytics">
         <div className="relative overflow-hidden rounded-card bg-hero-gradient px-4 py-5 text-on-ink sm:px-6 sm:py-6">

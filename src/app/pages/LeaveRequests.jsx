@@ -6,6 +6,7 @@ import FilterBar from "@/components/data/FilterBar";
 import LeaveAttachmentButton from "@/components/leave/LeaveAttachmentButton";
 import LeaveCalendar from "@/components/leave/LeaveCalendar";
 import LeaveDecisionModal from "@/components/leave/LeaveDecisionModal";
+import WhatsAppShareButton from "@/components/share/WhatsAppShareButton";
 import Button from "@/components/ui/Button";
 import PageHeader from "@/components/ui/PageHeader";
 import StatusBadge from "@/components/ui/StatusBadge";
@@ -136,9 +137,21 @@ export default function LeaveRequests() {
       className: "min-w-[13rem] max-w-[18rem] whitespace-normal align-top",
       render: (request) =>
         request.status !== "pending" ? (
-          <p className="max-w-[16rem] break-words text-xs text-muted" dir="auto">
-            {request.decisionComment || tr("No comment")}
-          </p>
+          <div className="space-y-1.5">
+            <p className="max-w-[16rem] break-words text-xs text-muted" dir="auto">
+              {request.decisionComment || tr("No comment")}
+            </p>
+            {request.status === "approved" || request.status === "rejected" ? (
+              <WhatsAppShareButton
+                kind="leaveDecision"
+                phone={request.employeePhone}
+                values={{
+                  dates: formatDateRange(request.startDate, request.endDate),
+                  status: request.status,
+                }}
+              />
+            ) : null}
+          </div>
         ) : hrLoading ? null : canDecide(request) ? (
           <div className="flex justify-end gap-1">
             <Button

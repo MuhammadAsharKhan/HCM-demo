@@ -150,7 +150,7 @@ export function ThemeProvider({ children }) {
     <ThemeContext.Provider value={value}>
       {children}
       <span className="sr-only" aria-live="polite" aria-atomic="true">
-        {tr("Theme:")} {resolvedTheme}
+        {tr("Theme:")} {tr(resolvedTheme)}
       </span>
     </ThemeContext.Provider>
   );

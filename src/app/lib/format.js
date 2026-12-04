@@ -1,5 +1,6 @@
 import { getActiveLanguage } from "../i18n/translate.js";
 import { intlLocaleFor } from "../i18n/core.js";
+import { AUDIT_ACTIONS_AR, AUDIT_ENTITIES_AR } from "./auditLabels.js";
 
 const BUSINESS_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MONTH_VALUE = /^(\d{4})-(\d{2})$/;
@@ -300,74 +301,6 @@ const AUDIT_ACTIONS = {
 
 const AUDIT_ACTION_PHRASES = {
   "user.createHr": "HR account created",
-};
-
-const AUDIT_ACTIONS_AR = {
-  create: "إنشاء",
-  update: "تحديث",
-  delete: "حذف",
-  finalize: "اعتماد",
-  decision: "تسجيل قرار",
-  register: "تسجيل",
-  activate: "تفعيل",
-  deactivate: "تعطيل",
-  cancel: "إلغاء",
-  approve: "اعتماد",
-  reject: "رفض",
-  login: "تسجيل الدخول",
-  logout: "تسجيل الخروج",
-  resetPassword: "إعادة تعيين كلمة المرور",
-  changePassword: "تغيير كلمة المرور",
-  assign: "إسناد",
-  markRead: "تعليم كمقروء",
-  createHr: "إنشاء حساب موارد بشرية",
-  bulkCreate: "استيراد",
-  review: "مراجعة",
-  manualReview: "مراجعة",
-  correctionDecision: "تسجيل قرار التصحيح",
-  salaryUpdate: "تحديث الراتب",
-  dataExport: "تصدير البيانات",
-  erase: "محو البيانات",
-  import: "استيراد",
-  attachment: "تغيير المرفق",
-  rollover: "ترحيل الإجازات",
-  accept: "قبول",
-  decline: "رفض",
-  end: "إنهاء",
-  reply: "رد",
-  reporterReply: "رد مقدم البلاغ",
-  resetTwoFactor: "إعادة تعيين التحقق بخطوتين",
-  run: "تشغيل",
-  enroll: "تسجيل",
-  remove: "إزالة",
-  publish: "نشر",
-};
-
-const AUDIT_ENTITIES_AR = {
-  payroll: "الرواتب",
-  payrollRun: "دورة الرواتب",
-  user: "المستخدم",
-  employee: "الموظف",
-  leave: "الإجازة",
-  leaveRequest: "طلب الإجازة",
-  problemReport: "بلاغ مشكلة",
-  announcement: "الإعلان",
-  settings: "الإعدادات",
-  attendance: "الحضور",
-  department: "القسم",
-  designation: "المسمى الوظيفي",
-  holiday: "العطلة",
-  meeting: "الاجتماع",
-  report: "البلاغ",
-  auth: "المصادقة",
-  company: "المؤسسة",
-  platform: "المنصة",
-  leaveType: "نوع الإجازة",
-  workSchedule: "جدول العمل",
-  holidayCalendar: "تقويم العطلات",
-  meetingRequest: "طلب اجتماع",
-  retention: "الاحتفاظ بالبيانات",
-  face: "بصمة الوجه",
 };
 
 const words = (value) =>

@@ -85,7 +85,10 @@ export default function AppShell({ children, notFound = false }) {
                   className={cn(
                     "mx-auto w-full max-w-[1280px] px-4 pt-5 sm:px-6 lg:px-8 lg:pt-7",
                     isPhone
-                      ? "pb-[calc(4.5rem+env(safe-area-inset-bottom))]"
+                      ? // The tab bar plus the floating assistant button, which
+                        // sits 4.75rem up and is 3.5rem tall: content stops
+                        // above the launcher instead of under it.
+                        "pb-[calc(9rem+env(safe-area-inset-bottom))]"
                       : "pb-8 lg:pb-20"
                   )}
                 >

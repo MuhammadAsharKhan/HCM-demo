@@ -6,6 +6,7 @@ import AttendanceCalendar, {
 } from "@/components/attendance/AttendanceCalendar";
 import AttendanceSummary from "@/components/attendance/AttendanceSummary";
 import CheckInPanel from "@/components/attendance/CheckInPanel";
+import MyShiftCard from "@/components/roster/MyShiftCard";
 import CorrectionRequestModal from "@/components/attendance/CorrectionRequestModal";
 import DataTable from "@/components/data/DataTable";
 import Button from "@/components/ui/Button";
@@ -109,6 +110,8 @@ export default function MyAttendance() {
 
       <CheckInPanel onChecked={refresh} />
 
+      <MyShiftCard />
+
       {/* Tapping a day opens its details; the correction form is a second step. */}
       {selectedDay ? (
         <Sheet
@@ -132,7 +135,17 @@ export default function MyAttendance() {
               { label: "Status", value: <StatusBadge kind="attendance" status={selectedDay.status} /> },
               { label: "Checked in", value: formatClock(selectedDay.record?.checkIn, timeZone) },
               { label: "Checked out", value: formatClock(selectedDay.record?.checkOut, timeZone) },
+              {
+                label: "Scheduled shift",
+                value: selectedDay.shiftName
+                  ? `${selectedDay.shiftName === "Company default" ? tr("Company default") : selectedDay.shiftName} ${selectedDay.expectedStart ?? ""}–${selectedDay.expectedEnd ?? ""}${selectedDay.crossesMidnight ? " (+1)" : ""}`
+                  : "-",
+              },
               { label: "Hours", value: formatHours(selectedDay.record?.workedMinutes) },
+              {
+                label: "Overtime hours",
+                value: formatHours(selectedDay.displayOvertimeMinutes),
+              },
             ].map((row) => (
               <div key={row.label} className="flex items-center justify-between gap-3 py-2.5">
                 <dt className="text-[13px] text-muted">{row.label}</dt>

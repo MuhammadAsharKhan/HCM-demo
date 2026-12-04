@@ -37,8 +37,12 @@ not have them at the recorded commit: **Sites** (`/sites`), **Expiring soon**
 (`/documents/expiring`), **Roster** (`/roster`), **Onboarding**
 (`/onboarding`) and **Monthly reports** (`/monthly-reports`, printable). They
 read the demo endpoints in `src/demo/mockApi.js` and their strings live in both
-locale files. Their WhatsApp buttons only build `https://wa.me/?text=…` links in
-the browser (`src/demo/opsShare.js`); nothing is sent anywhere.
+locale files. Their WhatsApp buttons never open WhatsApp and never build a
+`wa.me` link: a wiring patch swaps the live footer for
+`src/demo/components/DemoShareFooter.jsx`, which shows the exact prepared
+message, a Copy button and the note “Demo only. In the live system this opens
+WhatsApp.” Nothing is sent anywhere, and the message never carries a salary,
+payslip line, leave reason, document number or password.
 
 ## Currency
 

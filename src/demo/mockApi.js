@@ -15,6 +15,7 @@ import {
   clone,
   conflict,
   db,
+  departmentName,
   employeeById,
   employeeByUserId,
   forbidden,
@@ -640,6 +641,9 @@ const peopleDashboard = (withAnalytics) => {
     }
   );
 
+  const expiry = expirySummary();
+  // ExpiryCard reads `expiry`, while the Expiring screens read `expiringSoon`.
+  // Both are built from the same summary so the card can never disagree.
   const base = {
     filters: { from: null, to: null, department: null },
     today,
@@ -701,7 +705,14 @@ const peopleDashboard = (withAnalytics) => {
       };
     }),
     sitesCount: (db().sites ?? []).length,
-    expiringSoon: documentSummary(),
+    expiringSoon: expiry,
+    expiry: {
+      total: expiry.total,
+      expired: expiry.expired,
+      within7: expiry.within7,
+      within30: expiry.within30,
+      expiringSoon: expiry.within30,
+    },
     latestPayroll: monthlyPayrollSummary(),
     monthlyPayroll: monthlyPayrollSummary(),
   };
@@ -2961,124 +2972,96 @@ route("post", "/platform/notifications/read-all", ["superadmin"], () => {
 });
 route("post", "/platform/security/reset-2fa", ["superadmin"], () => notAvailable("platformResetTwoFactor"));
 
-// ---- sites, documents, shifts, roster, onboarding, reports
+// ---- sites, documents, expiry, shifts, roster, onboarding, reports
+//
+// Endpoint paths, queries, bodies and response shapes mirror
+// server/src/routes and server/src/serializers; the data is the demo's own
+// seed, so every screen works offline from the browser store.
+
+const invalid = (message, errors = []) => {
+  const failure = badRequest(message);
+  failure.status = 422;
+  failure.body = { success: false, message, errors };
+  return failure;
+};
+
+// The real API answers a create with 201; the adapter reads this marker.
+const created = (data, message) => ({
+  __demoStatus: 201,
+  success: true,
+  data: clone(data),
+  ...(message ? { message } : {}),
+});
+
+const fieldError = (field, message) => invalid(message, [{ field, message }]);
 
 const siteById = (id) => db().sites?.find((site) => site.id === id) ?? null;
 
-const daysUntil = (dateIso) =>
-  Math.round(
-    (new Date(`${dateIso}T00:00:00Z`) - new Date(`${demoToday()}T00:00:00Z`)) /
-      86400000
+const serializeSite = (site) => ({
+  id: site.id,
+  name: site.name,
+  code: site.code ?? "",
+  city: site.city ?? "",
+  address: site.address ?? "",
+  isActive: site.isActive !== false,
+  createdAt: site.createdAt,
+  updatedAt: site.updatedAt,
+});
+
+const siteNameFree = (name, excludeId = null) =>
+  !(db().sites ?? []).some(
+    (site) =>
+      site.id !== excludeId &&
+      site.name.trim().toLowerCase() === String(name).trim().toLowerCase()
   );
 
-// Every document with how long it has left, so the list, the summary and the
-// dashboard card all read the same number.
-const documentRows = () =>
-  (db().documents ?? [])
-    .map((document) => {
-      const daysLeft = daysUntil(document.expiresAt);
-      return {
-        ...clone(document),
-        siteName: siteById(document.siteId)?.name ?? "",
-        daysLeft,
-        expired: daysLeft < 0,
-        expiresWithin7: daysLeft >= 0 && daysLeft <= 7,
-      };
-    })
-    .sort((left, right) => left.daysLeft - right.daysLeft);
-
-const documentSummary = () => {
-  const rows = documentRows();
-  return {
-    total: rows.length,
-    expired: rows.filter((row) => row.expired).length,
-    within7: rows.filter((row) => row.expiresWithin7).length,
-    within30: rows.filter((row) => !row.expired && row.daysLeft <= 30).length,
-  };
+const checkedSiteName = (value) => {
+  const name = String(value ?? "").trim();
+  if (name.length < 2) throw fieldError("name", "Name must be at least 2 characters");
+  if (name.length > 100) throw fieldError("name", "Name is too long");
+  return name;
 };
 
-const siteView = (date = demoToday()) => {
-  const sites = (db().sites ?? []).map((site) => {
-    const people = activeEmployees().filter(
-      (employee) => employee.siteId === site.id
-    );
-    const views = people.map((employee) => dayView(employee.id, date));
-    const count = (status) =>
-      views.filter((item) => item.status === status).length;
-    const attended =
-      count("present") + count("late") + count("missing_checkout") +
-      count("half_day") * 0.5;
-    const recorded =
-      count("present") + count("late") + count("half_day") +
-      count("absent") + count("missing_checkout");
-    return {
-      id: site.id,
-      name: site.name,
-      code: site.code ?? "",
-      city: site.city,
-      area: site.area,
-      address: site.address ?? "",
-      isActive: site.isActive !== false,
-      createdAt: site.createdAt ?? null,
-      kind: site.kind,
-      employees: people.length,
+route("get", "/sites", ["admin", "hr"], (ctx) => {
+  const today = demoToday();
+  const views = activeEmployees().map((employee) => ({
+    siteId: employee.siteId ?? null,
+    status: dayView(employee.id, today).status,
+  }));
+  const count = (status) => views.filter((view) => view.status === status).length;
+  return ok({
+    sites: (db().sites ?? [])
+      .filter((site) => ctx.query.active !== "true" || site.isActive !== false)
+      .map(serializeSite)
+      .sort((left, right) => left.name.localeCompare(right.name)),
+    // The same counts the dashboard's "By site today" card shows.
+    totals: {
+      employees: views.length,
       atWork:
-        count("present") + count("late") + count("half_day") +
+        count("present") +
+        count("late") +
+        count("half_day") +
         count("missing_checkout"),
-      present: count("present"),
-      late: count("late"),
-      halfDay: count("half_day"),
-      missingCheckout: count("missing_checkout"),
-      absent: count("absent"),
       onLeave: count("on_leave"),
       off: count("off"),
-      expected: people.length,
-      attendanceRate: recorded
-        ? Math.round((attended / recorded) * 10000) / 10000
-        : 0,
-      shifts: [...new Set(people.map((employee) => employee.shiftName))].filter(
-        Boolean
-      ),
-      expiringDocuments: (db().documents ?? []).filter(
-        (document) =>
-          document.siteId === site.id &&
-          daysUntil(document.expiresAt) <= 30
-      ).length,
-    };
-  });
-  return {
-    date,
-    sites,
-    totals: {
-      sites: sites.length,
-      employees: sites.reduce((sum, site) => sum + site.employees, 0),
-      atWork: sites.reduce((sum, site) => sum + site.atWork, 0),
-      onLeave: sites.reduce((sum, site) => sum + site.onLeave, 0),
-      absent: sites.reduce((sum, site) => sum + site.absent, 0),
+      absent: count("absent"),
     },
-  };
-};
+  });
+});
 
-route("get", "/sites", ["admin", "hr"], (ctx) =>
-  ok(siteView(ctx.query.date || demoToday()))
-);
-
-route("post", "/sites", ["admin"], (ctx) => {
+route("post", "/sites", ["admin", "hr"], (ctx) => {
   const body = ctx.body ?? {};
-  const name = String(body.name ?? "").trim();
-  if (name.length < 2) throw badRequest("The site name is required.");
-  if (db().sites?.some((site) => site.name.toLowerCase() === name.toLowerCase())) {
-    throw conflict("A site with that name already exists");
-  }
+  const name = checkedSiteName(body.name);
+  if (!siteNameFree(name)) throw conflict("A site with this name already exists");
+
   const site = {
     id: `site-${Date.now()}`,
     name,
-    code: String(body.code ?? "").trim(),
+    code: String(body.code ?? "").trim().toUpperCase(),
     city: String(body.city ?? "").trim(),
-    area: "",
+    area: String(body.city ?? "").trim(),
     address: String(body.address ?? "").trim(),
     isActive: body.isActive !== false,
-    kind: "",
     createdAt: nowIso(),
     updatedAt: nowIso(),
   };
@@ -3096,175 +3079,1151 @@ route("post", "/sites", ["admin"], (ctx) => {
     createdAt: nowIso(),
   });
   save();
-  return ok({ site: clone(site) });
+  return created({ site: serializeSite(site) }, "Site created");
 });
 
-route("patch", "/sites/:id", ["admin"], (ctx) => {
-  const site = db().sites?.find((item) => item.id === ctx.params.id);
+route("patch", "/sites/:id", ["admin", "hr"], (ctx) => {
+  const site = siteById(ctx.params.id);
   if (!site) throw notFound("Site not found");
+
   const body = ctx.body ?? {};
-  for (const field of ["name", "code", "city", "address"]) {
-    if (body[field] !== undefined) site[field] = String(body[field]).trim();
+  const changed = ["name", "code", "city", "address", "isActive"].some(
+    (field) => body[field] !== undefined
+  );
+  if (!changed) throw fieldError("name", "At least one field is required");
+
+  if (body.name !== undefined) {
+    const name = checkedSiteName(body.name);
+    if (!siteNameFree(name, site.id)) {
+      throw conflict("A site with this name already exists");
+    }
+    site.name = name;
+  }
+  if (body.code !== undefined) {
+    site.code = String(body.code ?? "").trim().toUpperCase();
+  }
+  if (body.city !== undefined) {
+    site.city = String(body.city ?? "").trim();
+    site.area = site.city;
+  }
+  if (body.address !== undefined) {
+    site.address = String(body.address ?? "").trim();
   }
   if (body.isActive !== undefined) site.isActive = Boolean(body.isActive);
   site.updatedAt = nowIso();
-  db().audit.unshift({
-    id: `audit-site-${Date.now()}`,
-    actorId: requireUser().id,
-    actorName: requireUser().name,
-    actorRole: requireUser().role,
-    action: "site.update",
-    entity: "site",
-    entityId: site.id,
-    before: null,
-    after: { summary: "updated a site" },
-    createdAt: nowIso(),
-  });
   save();
-  return ok({ site: clone(site) });
+  return ok({ site: serializeSite(site) }, "Site updated");
 });
 
-route("delete", "/sites/:id", ["admin"], (ctx) => {
-  const site = db().sites?.find((item) => item.id === ctx.params.id);
+route("delete", "/sites/:id", ["admin", "hr"], (ctx) => {
+  const site = siteById(ctx.params.id);
   if (!site) throw notFound("Site not found");
   if (db().employees.some((employee) => employee.siteId === site.id)) {
-    throw conflict("Move the people on this site before deleting it");
+    throw conflict("Site is still assigned to employees");
   }
   db().sites = (db().sites ?? []).filter((item) => item.id !== site.id);
   save();
-  return ok({});
+  return ok({ deleted: true }, "Site deleted");
 });
 
-route("get", "/shifts", ["admin", "hr"], () =>
-  ok({ shifts: clone(db().shifts ?? []) })
-);
+/* ------------------------------------------------------------- documents */
 
-route("get", "/documents/expiring", ["admin", "hr"], (ctx) => {
-  const within = Math.max(0, Number(ctx.query.within ?? 30) || 30);
-  const rows = documentRows().filter(
-    (row) => row.daysLeft <= within && (within >= 0 || row.expired)
+const DOCUMENT_TYPES = [
+  "passport",
+  "emirates_id",
+  "residence_visa",
+  "labour_card",
+  "other",
+];
+const DOCUMENT_TYPE_LABELS = {
+  passport: "Passport",
+  emirates_id: "Emirates ID",
+  residence_visa: "Residence visa",
+  labour_card: "Labour card",
+  other: "Other document",
+};
+const WARNING_DAYS = 60;
+
+const daysUntil = (dateIso) => {
+  if (!dateIso) return 0;
+  return Math.round(
+    (new Date(`${dateIso}T00:00:00Z`) - new Date(`${demoToday()}T00:00:00Z`)) /
+      86400000
   );
+};
+
+const documentLabelOf = (document) =>
+  document.type === "other"
+    ? String(document.label ?? "").trim() || DOCUMENT_TYPE_LABELS.other
+    : DOCUMENT_TYPE_LABELS[document.type] ?? DOCUMENT_TYPE_LABELS.other;
+
+const maskReferenceOf = (value) => {
+  const text = String(value ?? "").trim();
+  if (!text) return "";
+  const visible = text.length > 4 ? text.slice(-4) : "";
+  return `••••${visible ? ` ${visible}` : ""}`;
+};
+
+const expiryState = (daysLeft) =>
+  daysLeft < 0 ? "expired" : daysLeft <= WARNING_DAYS ? "expiring" : "valid";
+
+const findDocument = (id) =>
+  (db().documents ?? []).find((document) => document.id === id) ?? null;
+
+const serializeDocument = (
+  document,
+  { revealReference = false, includeReference = true } = {}
+) => {
+  const daysLeft = daysUntil(document.expiryDate);
+  return {
+    id: document.id,
+    employeeId: document.employeeId,
+    type: document.type,
+    label: documentLabelOf(document),
+    expiryDate: document.expiryDate,
+    issueDate: document.issueDate ?? null,
+    ...(includeReference
+      ? {
+          referenceNumber: revealReference
+            ? document.referenceNumber ?? ""
+            : maskReferenceOf(document.referenceNumber),
+        }
+      : {}),
+    notes: document.notes ?? "",
+    status: expiryState(daysLeft),
+    daysLeft,
+    createdAt: document.createdAt,
+    updatedAt: document.updatedAt,
+  };
+};
+
+const checkedDocument = (payload) => {
+  if (!DOCUMENT_TYPES.includes(payload.type)) {
+    throw fieldError("type", "Choose a document type");
+  }
+  if (payload.type === "other" && !String(payload.label ?? "").trim()) {
+    throw fieldError("label", "Label is required for an other document");
+  }
+  if (
+    payload.issueDate &&
+    payload.expiryDate &&
+    payload.issueDate > payload.expiryDate
+  ) {
+    throw fieldError("issueDate", "The issue date cannot be after the expiry date");
+  }
+};
+
+route("get", "/documents", ["admin", "hr", "employee"], (ctx) => {
+  const user = requireUser();
+  const isEmployee = user.role === "employee";
+  const own = isEmployee ? employeeByUserId(user.id) : null;
+  if (isEmployee && !own) {
+    throw forbidden("This account has no employee record");
+  }
+  if (isEmployee && ctx.query.employeeId && ctx.query.employeeId !== own.id) {
+    throw notFound("Employee not found");
+  }
+
+  const employeeId = isEmployee ? own.id : ctx.query.employeeId;
+  if (!employeeId) throw fieldError("employeeId", "Choose an employee");
+
   return ok({
-    today: demoToday(),
-    within,
-    summary: documentSummary(),
-    documents: clone(rows),
+    documents: (db().documents ?? [])
+      .filter((document) => document.employeeId === employeeId)
+      .sort((left, right) => left.expiryDate.localeCompare(right.expiryDate))
+      .map((document) =>
+        serializeDocument(document, {
+          revealReference: false,
+          includeReference: !isEmployee,
+        })
+      ),
   });
 });
 
-route("get", "/documents/summary", ["admin", "hr"], () =>
-  ok({ today: demoToday(), ...documentSummary() })
+route("get", "/documents/:id", ["admin", "hr", "employee"], (ctx) => {
+  const document = findDocument(ctx.params.id);
+  if (!document) throw notFound("Document not found");
+  const user = requireUser();
+  if (user.role === "employee" && document.employeeId !== employeeByUserId(user.id)?.id) {
+    throw notFound("Document not found");
+  }
+  return ok({ document: serializeDocument(document, { revealReference: true }) });
+});
+
+route("post", "/documents", ["admin", "hr"], (ctx) => {
+  const body = ctx.body ?? {};
+  if (!employeeById(body.employeeId)) throw notFound("Employee not found");
+  checkedDocument(body);
+
+  const document = {
+    id: `doc-${Date.now()}`,
+    employeeId: body.employeeId,
+    type: body.type,
+    label: String(body.label ?? "").trim(),
+    expiryDate: body.expiryDate,
+    issueDate: body.issueDate ?? null,
+    referenceNumber: String(body.referenceNumber ?? "").trim(),
+    notes: String(body.notes ?? "").trim(),
+    createdAt: nowIso(),
+    updatedAt: nowIso(),
+  };
+  db().documents = [...(db().documents ?? []), document];
+  save();
+  return created(
+    { document: serializeDocument(document, { revealReference: true }) },
+    "Document added"
+  );
+});
+
+route("patch", "/documents/:id", ["admin", "hr"], (ctx) => {
+  const document = findDocument(ctx.params.id);
+  if (!document) throw notFound("Document not found");
+
+  const body = ctx.body ?? {};
+  const fields = [
+    "type",
+    "label",
+    "expiryDate",
+    "issueDate",
+    "referenceNumber",
+    "notes",
+  ].filter((field) => body[field] !== undefined);
+  if (fields.length === 0) {
+    throw fieldError("type", "At least one field is required");
+  }
+
+  const next = {
+    type: body.type ?? document.type,
+    label: body.label ?? document.label,
+    expiryDate: body.expiryDate ?? document.expiryDate,
+    issueDate: body.issueDate === undefined ? document.issueDate : body.issueDate,
+  };
+  checkedDocument(next);
+
+  for (const field of fields) {
+    document[field] =
+      field === "referenceNumber"
+        ? String(body[field] ?? "").trim()
+        : field === "notes" || field === "label"
+          ? String(body[field] ?? "").trim()
+          : body[field];
+  }
+  document.updatedAt = nowIso();
+  save();
+  return ok(
+    { document: serializeDocument(document, { revealReference: true }) },
+    "Document updated"
+  );
+});
+
+route("delete", "/documents/:id", ["admin", "hr"], (ctx) => {
+  const document = findDocument(ctx.params.id);
+  if (!document) throw notFound("Document not found");
+  db().documents = (db().documents ?? []).filter((item) => item.id !== document.id);
+  save();
+  return ok({}, "Document deleted");
+});
+
+/* ----------------------------------------------------------------- expiry */
+
+const expiryItems = () => {
+  const rows = [];
+  const push = (item) => {
+    const employee = employeeById(item.employeeId);
+    if (!employee) return;
+    if (employee.status === "exited") return;
+    const daysLeft = daysUntil(item.expiryDate);
+    rows.push({
+      id: item.id,
+      kind: item.kind,
+      employeeId: employee.id,
+      employeeName: employee.name,
+      employeeCode: employee.code,
+      employeePhone: employee.phone ?? "",
+      departmentId: employee.departmentId ?? null,
+      department: employee.department ?? null,
+      siteId: employee.siteId ?? null,
+      site: employee.siteName ?? null,
+      type: item.type,
+      label: item.label,
+      referenceNumber: item.referenceNumber ?? "",
+      expiryDate: item.expiryDate,
+      daysLeft,
+      status: expiryState(daysLeft),
+    });
+  };
+
+  for (const document of db().documents ?? []) {
+    push({
+      id: document.id,
+      kind: "document",
+      employeeId: document.employeeId,
+      type: document.type,
+      label: documentLabelOf(document),
+      referenceNumber: maskReferenceOf(document.referenceNumber),
+      expiryDate: document.expiryDate,
+    });
+  }
+
+  for (const employee of db().employees ?? []) {
+    if (!employee.contractEndDate && !employee.probationEndDate) continue;
+    if (employee.contractEndDate) {
+      push({
+        id: employee.id,
+        kind: "contract",
+        employeeId: employee.id,
+        type: "contract",
+        label: "Contract",
+        expiryDate: employee.contractEndDate,
+      });
+    }
+    if (employee.probationEndDate) {
+      push({
+        id: employee.id,
+        kind: "probation",
+        employeeId: employee.id,
+        type: "probation",
+        label: "Probation period",
+        expiryDate: employee.probationEndDate,
+      });
+    }
+  }
+
+  return rows.sort(
+    (first, second) =>
+      first.expiryDate.localeCompare(second.expiryDate) ||
+      first.employeeName.localeCompare(second.employeeName) ||
+      first.label.localeCompare(second.label)
+  );
+};
+
+// The dashboard card counts the same rows the Expiring soon screen lists.
+const expirySummary = () => {
+  const items = expiryItems();
+  return {
+    total: items.length,
+    expired: items.filter((item) => item.status === "expired").length,
+    within7: items.filter((item) => item.daysLeft >= 0 && item.daysLeft <= 7).length,
+    within30: items.filter((item) => item.daysLeft >= 0 && item.daysLeft <= 30).length,
+  };
+};
+
+const filterExpiryItems = (items, { type, siteId, departmentId, window = "60" } = {}) =>
+  items.filter((item) => {
+    if (type && type !== "all" && item.type !== type) return false;
+    if (siteId && item.siteId !== siteId) return false;
+    if (departmentId && item.departmentId !== departmentId) return false;
+    if (window === "expired") return item.status === "expired";
+    if (window && window !== "all") {
+      return item.daysLeft <= Number(window);
+    }
+    return true;
+  });
+
+const EXPIRY_CSV_COLUMNS = [
+  ["employee", "Employee"],
+  ["employeeCode", "Employee code"],
+  ["type", "Type"],
+  ["label", "Item"],
+  ["expiryDate", "Expires on"],
+  ["daysLeft", "Days left"],
+  ["status", "Status"],
+  ["department", "Department"],
+  ["site", "Site"],
+];
+
+const csvCellOf = (value) => {
+  const text = value === null || value === undefined ? "" : String(value);
+  return /["\n,]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
+
+const csvText = (columns, rows) =>
+  [columns.map(([, label]) => label), ...rows.map((row) => columns.map(([key]) => row[key]))]
+    .map((line) => line.map(csvCellOf).join(","))
+    .join("\n")
+    .concat("\n");
+
+route("get", "/expiring", ["admin", "hr"], (ctx) =>
+  ok({
+    today: demoToday(),
+    items: filterExpiryItems(expiryItems(), ctx.query),
+    summary: expirySummary(),
+  })
 );
+
+route("get", "/expiring/export", ["admin", "hr"], (ctx) =>
+  csvFile({
+    blob: new Blob([csvText(EXPIRY_CSV_COLUMNS, filterExpiryItems(expiryItems(), ctx.query))], {
+      type: "text/csv;charset=utf-8",
+    }),
+    filename: `expiring-documents-${demoToday()}.csv`,
+  })
+);
+
+/* ----------------------------------------------------------------- shifts */
+
+const serializeShift = (shift) => ({
+  id: shift.id,
+  name: shift.name,
+  start: shift.start,
+  end: shift.end,
+  description: shift.description ?? "",
+  graceMinutes: shift.graceMinutes ?? null,
+  isActive: shift.isActive !== false,
+  crossesMidnight: shift.crossesMidnight ?? String(shift.end) <= String(shift.start),
+});
+
+const shiftById = (id) => db().shifts?.find((shift) => shift.id === id) ?? null;
+const shiftList = () => (db().shifts ?? []).map(serializeShift);
+const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+route("get", "/shifts", ["admin", "hr"], (ctx) =>
+  ok({
+    shifts: shiftList().filter(
+      (shift) => ctx.query.active !== "true" || shift.isActive
+    ),
+  })
+);
+
+route("get", "/shifts/suggestions", ["admin", "hr"], () => {
+  const suggested = [
+    { name: "Morning", start: "06:00", end: "14:00" },
+    { name: "Evening", start: "14:00", end: "22:00" },
+    { name: "Night", start: "22:00", end: "06:00" },
+  ];
+  return ok({
+    suggestions: suggested.map((item) => ({
+      ...item,
+      exists: (db().shifts ?? []).some((shift) => shift.name === item.name),
+    })),
+  });
+});
+
+route("post", "/shifts/suggestions", ["admin", "hr"], (ctx) => {
+  const names = Array.isArray(ctx.body?.names) ? ctx.body.names : [];
+  if (names.length === 0) throw fieldError("names", "Choose at least one suggestion");
+
+  const suggested = {
+    Morning: { start: "06:00", end: "14:00" },
+    Evening: { start: "14:00", end: "22:00" },
+    Night: { start: "22:00", end: "06:00" },
+  };
+  for (const name of names) {
+    const times = suggested[name];
+    if (!times) throw fieldError("names", "Choose at least one suggestion");
+    if ((db().shifts ?? []).some((shift) => shift.name === name)) continue;
+    db().shifts = [
+      ...(db().shifts ?? []),
+      {
+        id: `shift-${name.toLowerCase()}`,
+        name,
+        start: times.start,
+        end: times.end,
+        description: "",
+        graceMinutes: null,
+        isActive: true,
+        crossesMidnight: times.end <= times.start,
+      },
+    ];
+  }
+  save();
+  return ok({ shifts: shiftList() });
+});
+
+route("post", "/shifts", ["admin", "hr"], (ctx) => {
+  const body = ctx.body ?? {};
+  const name = String(body.name ?? "").trim();
+  if (name.length < 2) throw fieldError("name", "Name must be at least 2 characters");
+  if (!timePattern.test(String(body.start ?? "")) || !timePattern.test(String(body.end ?? ""))) {
+    throw fieldError("start", "Choose a start and an end time");
+  }
+  const shift = {
+    id: `shift-${Date.now()}`,
+    name,
+    start: body.start,
+    end: body.end,
+    description: String(body.description ?? "").trim(),
+    graceMinutes:
+      body.graceMinutes === undefined || body.graceMinutes === null
+        ? null
+        : Number(body.graceMinutes),
+    isActive: body.isActive !== false,
+    crossesMidnight: String(body.end) <= String(body.start),
+  };
+  db().shifts = [...(db().shifts ?? []), shift];
+  save();
+  return created({ shift: serializeShift(shift) }, "Shift created");
+});
+
+route("patch", "/shifts/:id", ["admin", "hr"], (ctx) => {
+  const shift = shiftById(ctx.params.id);
+  if (!shift) throw notFound("Shift not found");
+  const body = ctx.body ?? {};
+  const fields = ["name", "start", "end", "description", "graceMinutes", "isActive"].filter(
+    (field) => body[field] !== undefined
+  );
+  if (fields.length === 0) throw fieldError("name", "At least one field is required");
+
+  for (const field of fields) {
+    if (field === "name") {
+      const name = String(body.name).trim();
+      if (name.length < 2) throw fieldError("name", "Name must be at least 2 characters");
+      shift.name = name;
+    } else if (field === "start" || field === "end") {
+      if (!timePattern.test(String(body[field]))) {
+        throw fieldError(field, "Choose a valid time");
+      }
+      shift[field] = body[field];
+    } else if (field === "graceMinutes") {
+      shift.graceMinutes = body.graceMinutes === null ? null : Number(body.graceMinutes);
+    } else if (field === "isActive") {
+      shift.isActive = Boolean(body.isActive);
+    } else {
+      shift.description = String(body.description ?? "").trim();
+    }
+  }
+  shift.crossesMidnight = String(shift.end) <= String(shift.start);
+  save();
+  return ok({ shift: serializeShift(shift) }, "Shift updated");
+});
+
+/* ----------------------------------------------------------------- roster */
+
+const WEEK_DAYS = 7;
+const weekStartFor = (dateIso) => {
+  const weekday = parseIsoDate(dateIso).getUTCDay();
+  return addIsoDays(dateIso, -((weekday + 6) % 7));
+};
+const weekDatesOf = (weekStart) =>
+  Array.from({ length: WEEK_DAYS }, (_, index) => addIsoDays(weekStart, index));
+const rosterKey = (employeeId, date) => `${employeeId}:${date}`;
+
+const rosterMapFor = (employeeIds, from, to) => {
+  const ids = new Set(employeeIds);
+  const map = new Map();
+  for (const row of db().roster ?? []) {
+    if (!ids.has(row.employeeId)) continue;
+    if (row.date < from || row.date > to) continue;
+    map.set(rosterKey(row.employeeId, row.date), {
+      shiftId: row.shiftId ?? null,
+      off: Boolean(row.off),
+    });
+  }
+  return map;
+};
+
+const rosterEmployees = (query = {}) =>
+  (db().employees ?? [])
+    .filter((employee) => employee.status !== "exited")
+    .filter((employee) => !query.siteId || employee.siteId === query.siteId)
+    .filter(
+      (employee) => !query.departmentId || employee.departmentId === query.departmentId
+    )
+    .filter((employee) => !query.shiftId || employee.shiftId === query.shiftId)
+    .sort((left, right) => left.name.localeCompare(right.name));
 
 route("get", "/roster", ["admin", "hr"], (ctx) => {
-  const weekStart = ctx.query.weekStart || demoWeekStart();
-  const days = weekDatesFrom(weekStart, 7).filter((date) => isWorkingDay(date));
-  const last = days[days.length - 1] ?? weekStart;
-  let rows = (db().roster ?? []).filter(
-    (row) => row.date >= weekStart && row.date <= last
+  const weekStart = ctx.query.weekStart
+    ? weekStartFor(ctx.query.weekStart)
+    : demoWeekStart();
+  const dates = weekDatesOf(weekStart);
+  const employees = rosterEmployees(ctx.query);
+  const shifts = shiftList();
+  const shiftNames = new Map(shifts.map((shift) => [shift.id, shift.name]));
+  const roster = rosterMapFor(
+    employees.map((employee) => employee.id),
+    dates[0],
+    dates[WEEK_DAYS - 1]
   );
-  if (ctx.query.siteId) {
-    rows = rows.filter((row) => row.siteId === ctx.query.siteId);
-  }
-  if (ctx.query.shiftId) {
-    rows = rows.filter((row) => row.shiftId === ctx.query.shiftId);
-  }
+
   return ok({
     weekStart,
-    today: demoToday(),
-    days,
-    shifts: clone(db().shifts ?? []),
-    sites: clone(db().sites ?? []),
-    rows: clone(rows),
+    dates,
+    shifts: shifts.filter((shift) => shift.isActive),
+    employees: employees.map((employee) => ({
+      id: employee.id,
+      name: employee.name,
+      code: employee.code ?? "",
+      departmentId: employee.departmentId ?? null,
+      siteId: employee.siteId ?? null,
+      defaultShiftId: employee.shiftId ?? null,
+      defaultShiftName: employee.shiftName ?? null,
+      cells: dates.map((date) => {
+        const entry = roster.get(rosterKey(employee.id, date)) ?? null;
+        return {
+          date,
+          shiftId: entry?.shiftId ?? null,
+          shiftName: entry?.shiftId ? shiftNames.get(entry.shiftId) ?? null : null,
+          off: Boolean(entry?.off),
+        };
+      }),
+    })),
   });
 });
 
-route("get", "/onboarding", ["admin", "hr"], () => {
-  const today = demoToday();
-  const entries = (db().onboarding ?? []).map((entry) => {
-    const items = clone(entry.items);
-    const done = items.filter((item) => item.done).length;
-    return {
-      ...clone(entry),
-      items,
-      completed: done,
+const applyRosterCells = (cells) => {
+  let saved = 0;
+  let cleared = 0;
+  for (const cell of cells) {
+    db().roster = (db().roster ?? []).filter(
+      (row) => !(row.employeeId === cell.employeeId && row.date === cell.date)
+    );
+    if (cell.off) {
+      db().roster.push({
+        id: `roster-${cell.employeeId}-${cell.date}`,
+        employeeId: cell.employeeId,
+        date: cell.date,
+        shiftId: null,
+        off: true,
+      });
+      saved += 1;
+    } else if (cell.shiftId) {
+      db().roster.push({
+        id: `roster-${cell.employeeId}-${cell.date}`,
+        employeeId: cell.employeeId,
+        date: cell.date,
+        shiftId: cell.shiftId,
+        off: false,
+      });
+      saved += 1;
+    } else {
+      cleared += 1;
+    }
+  }
+  return { saved, cleared };
+};
+
+route("put", "/roster", ["admin", "hr"], (ctx) => {
+  const body = ctx.body ?? {};
+  const weekStart = body.weekStart ? weekStartFor(body.weekStart) : null;
+  if (!weekStart) throw fieldError("weekStart", "Choose a week");
+  const allowed = new Set(weekDatesOf(weekStart));
+  const cells = Array.isArray(body.cells) ? body.cells : [];
+  if (cells.length > 1400) throw fieldError("cells", "Too many cells in one request");
+
+  for (const cell of cells) {
+    if (!allowed.has(cell.date)) {
+      throw fieldError("cells", "A roster cell must be inside the selected week");
+    }
+    if (!employeeById(cell.employeeId)) throw notFound("Employee not found");
+    if (cell.shiftId && !shiftById(cell.shiftId)) throw notFound("Shift not found");
+  }
+
+  const { saved, cleared } = applyRosterCells(cells);
+  save();
+  return ok({ weekStart, saved, cleared }, "Roster saved");
+});
+
+route("post", "/roster/copy-last-week", ["admin", "hr"], (ctx) => {
+  const body = ctx.body ?? {};
+  const weekStart = body.weekStart ? weekStartFor(body.weekStart) : weekStartFor(demoToday());
+  const previousStart = addIsoDays(weekStart, -WEEK_DAYS);
+  const dates = weekDatesOf(weekStart);
+  const previousDates = weekDatesOf(previousStart);
+  const employees = rosterEmployees(body);
+  const source = rosterMapFor(
+    employees.map((employee) => employee.id),
+    previousDates[0],
+    previousDates[previousDates.length - 1]
+  );
+
+  const cells = [];
+  for (const [key, entry] of source) {
+    const [employeeId, date] = key.split(":");
+    const offset = previousDates.indexOf(date);
+    if (offset < 0) continue;
+    cells.push({
+      employeeId,
+      date: dates[offset],
+      shiftId: entry.shiftId,
+      off: entry.off,
+    });
+  }
+  applyRosterCells(cells);
+  save();
+  return ok({ weekStart, from: previousStart, copied: cells.length }, "Last week copied");
+});
+
+route("get", "/roster/me", ["admin", "hr", "employee"], (ctx) => {
+  const employee = employeeByUserId(requireUser().id);
+  if (!employee) throw forbidden("This account has no employee record");
+
+  const start = ctx.query.weekStart ? weekStartFor(ctx.query.weekStart) : weekStartFor(demoToday());
+  const dates = weekDatesOf(start);
+  const roster = rosterMapFor([employee.id], dates[0], dates[dates.length - 1]);
+  const defaultShift = employee.shiftId ? shiftById(employee.shiftId) : null;
+
+  return ok({
+    weekStart: start,
+    dates,
+    days: dates.map((date) => {
+      const entry = roster.get(rosterKey(employee.id, date));
+      const shift = entry?.shiftId ? shiftById(entry.shiftId) : defaultShift;
+      const working = isWorkingDay(date);
+      const off = Boolean(entry?.off) || !working;
+      const leave = approvedLeaveOn(employee.id, date);
+      return {
+        date,
+        isWorkingDay: working,
+        off,
+        shiftId: off ? null : shift?.id ?? null,
+        shiftName: off ? null : shift?.name ?? null,
+        start: off ? null : shift?.start ?? null,
+        end: off ? null : shift?.end ?? null,
+        crossesMidnight: Boolean(off ? false : shift && shift.end <= shift.start),
+        source: entry?.off ? "roster" : leave ? "leave" : working ? "default" : "weekend",
+      };
+    }),
+  });
+});
+
+/* ------------------------------------------------------------- onboarding */
+
+const DEFAULT_ONBOARDING_TEMPLATE = [
+  { title: "Documents received", automatic: "none" },
+  { title: "Contract signed", automatic: "none" },
+  { title: "Login created", automatic: "none" },
+  { title: "Privacy accepted", automatic: "privacy_accepted" },
+  { title: "First attendance recorded", automatic: "first_attendance" },
+  { title: "Policies shared", automatic: "none" },
+];
+
+const templateRow = (item, index) => ({
+  id: item.id ?? null,
+  title: String(item.title ?? ""),
+  automatic: item.automatic ?? "none",
+  order: Number.isInteger(item.order) ? item.order : index,
+  isActive: item.isActive !== false,
+});
+
+const templatePayload = () => {
+  const stored = db().onboardingTemplate;
+  if (!stored || stored.length === 0) {
+    return { items: DEFAULT_ONBOARDING_TEMPLATE.map(templateRow), isDefault: true };
+  }
+  return {
+    items: [...stored]
+      .sort((left, right) => left.order - right.order)
+      .map(templateRow),
+    isDefault: false,
+  };
+};
+
+// After an employee checklist starts, its items no longer follow a template
+// edit: the demo keeps the title and how it completes on the item itself.
+route("get", "/onboarding/template", ["admin"], () => ok(templatePayload()));
+
+route("put", "/onboarding/template", ["admin"], (ctx) => {
+  const items = Array.isArray(ctx.body?.items) ? ctx.body.items : null;
+  if (!items) throw fieldError("items", "Choose the checklist items");
+  if (items.length > 15) throw fieldError("items", "The checklist can hold at most 15 items");
+
+  const seen = new Set();
+  items.forEach((item, index) => {
+    const title = String(item.title ?? "").trim();
+    if (!title) throw fieldError("items", "Title is required");
+    if (title.length > 80) throw fieldError("items", "Title is at most 80 characters");
+    if (item.id && seen.has(item.id)) {
+      throw fieldError("items", "The same onboarding item appears twice");
+    }
+    if (item.id) seen.add(item.id);
+    if (!["none", "privacy_accepted", "first_attendance"].includes(item.automatic ?? "none")) {
+      throw fieldError("items", "Choose how this item completes");
+    }
+    items[index] = { ...item, title };
+  });
+
+  const previous = templatePayload().items;
+  const retired = previous.filter((item) => item.id && !seen.has(item.id));
+  db().onboardingTemplate = [
+    ...items.map((item, index) => ({
+      id: item.id ?? `onb-template-${Date.now()}-${index}`,
+      title: item.title,
+      automatic: item.automatic ?? "none",
+      order: index,
+      isActive: item.isActive !== false,
+    })),
+    ...retired.map((item) => ({ ...item, isActive: false })),
+  ];
+  save();
+  return ok(templatePayload(), "Onboarding checklist saved");
+});
+
+const checklistFor = (entry) => {
+  const items = (entry?.items ?? []).map((item) => ({
+    id: item.id,
+    title: item.title,
+    automatic: item.automatic ?? "none",
+    order: item.order ?? 0,
+    completed: Boolean(item.completed),
+    completedAt: item.completedAt ?? null,
+    completedByName: item.completedByName ?? null,
+    completionSource: item.completionSource ?? null,
+  }));
+  return {
+    employeeId: entry?.employeeId ?? null,
+    items,
+    progress: {
+      completed: items.filter((item) => item.completed).length,
       total: items.length,
-      daysSinceStart: Math.max(0, -daysUntil(entry.startDate)),
+    },
+  };
+};
+
+const checklistEntry = (employeeId) =>
+  (db().onboarding ?? []).find((entry) => entry.employeeId === employeeId) ?? null;
+
+route("get", "/onboarding/employees/:id", ["admin", "hr", "employee"], (ctx) => {
+  const user = requireUser();
+  if (user.role === "employee" && employeeByUserId(user.id)?.id !== ctx.params.id) {
+    throw notFound("Employee not found");
+  }
+  if (!employeeById(ctx.params.id)) throw notFound("Employee not found");
+  return ok(checklistFor(checklistEntry(ctx.params.id)));
+});
+
+route("post", "/onboarding/employees/:id/start", ["admin", "hr"], (ctx) => {
+  if (!employeeById(ctx.params.id)) throw notFound("Employee not found");
+  const existing = checklistEntry(ctx.params.id);
+  if (existing) return ok(checklistFor(existing));
+
+  const template = db().onboardingTemplate ?? [];
+  const active = template.length
+    ? template.filter((item) => item.isActive !== false).sort((a, b) => a.order - b.order)
+    : DEFAULT_ONBOARDING_TEMPLATE.map(templateRow);
+  if (active.length === 0) {
+    throw invalid("Add at least one active onboarding item first");
+  }
+
+  const employee = employeeById(ctx.params.id);
+  const entry = {
+    id: `onboarding-${employee.id}`,
+    employeeId: employee.id,
+    startDate: employee.joinDate,
+    items: active.map((item, index) => ({
+      id: `onb-${employee.id}-${index + 1}`,
+      title: item.title,
+      automatic: item.automatic ?? "none",
+      order: index,
+      completed: false,
+      completedAt: null,
+      completedByName: null,
+      completionSource: null,
+    })),
+  };
+  db().onboarding = [...(db().onboarding ?? []), entry];
+  save();
+  return created(checklistFor(entry), "Onboarding checklist started");
+});
+
+route("patch", "/onboarding/items/:id", ["admin", "hr"], (ctx) => {
+  const completed = Boolean(ctx.body?.completed);
+  let found = null;
+  for (const entry of db().onboarding ?? []) {
+    const item = (entry.items ?? []).find((row) => row.id === ctx.params.id);
+    if (!item) continue;
+    if ((item.automatic ?? "none") !== "none") {
+      throw invalid("This item completes automatically");
+    }
+    item.completed = completed;
+    item.completedAt = completed ? nowIso() : null;
+    item.completedByName = completed ? requireUser().name : null;
+    item.completionSource = completed ? "manual" : null;
+    found = entry;
+    break;
+  }
+  if (!found) throw notFound("Onboarding item not found");
+  save();
+  return ok(checklistFor(found), completed ? "Item completed" : "Item reopened");
+});
+
+/* --------------------------------------------------------- monthly reports */
+
+const ATTENDANCE_FIELDS = [
+  "present",
+  "late",
+  "halfDay",
+  "absent",
+  "missingCheckout",
+  "onLeave",
+  "off",
+  "workedMinutes",
+];
+
+const emptyCounts = () =>
+  Object.fromEntries(ATTENDANCE_FIELDS.map((field) => [field, 0]));
+
+const sumFields = (rows, fields) => {
+  const totals = Object.fromEntries(fields.map((field) => [field, 0]));
+  for (const row of rows) {
+    for (const field of fields) totals[field] += Number(row[field] ?? 0);
+  }
+  return totals;
+};
+
+const assertReportAccess = () => {
+  const user = requireUser();
+  if (user.role !== "admin" && user.role !== "hr") {
+    throw forbidden("Only an admin or HR can read monthly reports");
+  }
+};
+
+const monthBounds = (month) => {
+  if (!/^\d{4}-\d{2}$/.test(String(month ?? ""))) {
+    throw fieldError("month", "Choose a month");
+  }
+  return { from: `${month}-01`, to: `${month}-${pad(daysInMonth(month))}` };
+};
+
+const reportEmployees = (query, month) => {
+  let employees = activeEmployees();
+  if (query.siteId) {
+    employees = employees.filter((employee) => employee.siteId === query.siteId);
+  }
+  if (query.departmentId) {
+    employees = employees.filter(
+      (employee) => employee.departmentId === query.departmentId
+    );
+  }
+  if (query.shiftId) {
+    // A shift is assigned per day through the roster, so the filter keeps the
+    // employees rostered on it at least once in the month.
+    const rostered = new Set(
+      (db().roster ?? [])
+        .filter((row) => row.date.startsWith(month) && row.shiftId === query.shiftId)
+        .map((row) => row.employeeId)
+    );
+    employees = employees.filter(
+      (employee) => rostered.has(employee.id) || employee.shiftId === query.shiftId
+    );
+  }
+  return employees;
+};
+
+const attendanceReport = (query) => {
+  assertReportAccess();
+  const month = query.month;
+  const { from, to } = monthBounds(month);
+  const rows = reportEmployees(query, month).map((employee) => {
+    const summary = attendanceMonth(employee.id, month).summary;
+    return {
+      employeeId: employee.id,
+      code: employee.code ?? "",
+      name: employee.name,
+      department: departmentName(employee.departmentId) || employee.department || "",
+      siteId: employee.siteId ?? null,
+      siteName: employee.siteName ?? "",
+      ...Object.fromEntries(
+        ATTENDANCE_FIELDS.map((field) => [field, Number(summary[field] ?? 0)])
+      ),
     };
   });
-  return ok({ today, entries });
+
+  return {
+    month,
+    from,
+    to,
+    timezone: db().company.timezone ?? "",
+    generatedAt: nowIso(),
+    rows,
+    totals: { employees: rows.length, ...sumFields(rows, ATTENDANCE_FIELDS) },
+  };
+};
+
+const siteAttendanceReport = (query) => {
+  const report = attendanceReport(query);
+  const groups = new Map();
+
+  for (const row of report.rows) {
+    const key = row.siteId ?? "";
+    if (!groups.has(key)) {
+      groups.set(key, {
+        siteId: row.siteId,
+        siteName: row.siteName || "No site",
+        employees: 0,
+        ...emptyCounts(),
+      });
+    }
+    const group = groups.get(key);
+    group.employees += 1;
+    for (const field of ATTENDANCE_FIELDS) group[field] += row[field];
+  }
+
+  const rows = [...groups.values()].sort(
+    (first, second) =>
+      second.employees - first.employees ||
+      first.siteName.localeCompare(second.siteName)
+  );
+
+  return { ...report, rows, totals: { ...report.totals, sites: rows.length } };
+};
+
+const payrollReport = (query) => {
+  assertReportAccess();
+  const month = query.month;
+  monthBounds(month);
+
+  const run = (db().payrollRuns ?? []).find((item) => item.month === month);
+  const base = {
+    month,
+    currency: db().company.currency ?? "",
+    timezone: db().company.timezone ?? "",
+    generatedAt: nowIso(),
+  };
+
+  if (!run) {
+    return {
+      ...base,
+      status: "missing",
+      rows: [],
+      totals: { employees: 0, gross: 0, deductions: 0, tax: 0, net: 0 },
+    };
+  }
+
+  const rows = (db().payslips ?? [])
+    .filter((payslip) => payslip.month === month)
+    .map((payslip) => ({
+      employeeId: payslip.employeeId,
+      code: payslip.snapshot?.employeeCode ?? "",
+      name: payslip.snapshot?.employeeName ?? "",
+      department: payslip.snapshot?.department ?? "",
+      gross: Number(payslip.gross ?? 0),
+      deductions: Number(payslip.deductions ?? 0),
+      tax: Number(payslip.tax ?? 0),
+      net: Number(payslip.netPay ?? 0),
+    }))
+    .sort((left, right) => left.code.localeCompare(right.code));
+
+  return {
+    ...base,
+    status: run.status,
+    currency: run.currency || base.currency,
+    rows,
+    totals: {
+      employees: rows.length,
+      ...sumFields(rows, ["gross", "deductions", "tax", "net"]),
+    },
+  };
+};
+
+const COUNT_HEADERS = [
+  "Present",
+  "Late",
+  "Half days",
+  "Absent",
+  "Missing checkout",
+  "On leave",
+  "Days off",
+  "Total hours",
+];
+
+const hoursOf = (minutes) => (Number(minutes ?? 0) / 60).toFixed(2);
+
+const countCells = (row) => [
+  row.present,
+  row.late,
+  row.halfDay,
+  row.absent,
+  row.missingCheckout,
+  row.onLeave,
+  row.off,
+  hoursOf(row.workedMinutes),
+];
+
+route("get", "/monthly-reports/attendance", ["admin", "hr"], (ctx) =>
+  ok(attendanceReport(ctx.query))
+);
+
+route("get", "/monthly-reports/sites", ["admin", "hr"], (ctx) =>
+  ok(siteAttendanceReport(ctx.query))
+);
+
+route("get", "/monthly-reports/payroll", ["admin", "hr"], (ctx) =>
+  ok(payrollReport(ctx.query))
+);
+
+route("get", "/monthly-reports/attendance/export", ["admin", "hr"], (ctx) => {
+  const report = attendanceReport(ctx.query);
+  return csvFile({
+    blob: new Blob(
+      [
+        csvText(
+          [
+            ["code", "Employee code"],
+            ["name", "Employee"],
+            ["department", "Department"],
+            ["siteName", "Site"],
+            ...COUNT_HEADERS.map((header, index) => [
+              ["present", "late", "halfDay", "absent", "missingCheckout", "onLeave", "off", "workedMinutes"][index],
+              header,
+            ]),
+          ],
+          report.rows.map((row) => ({
+            code: row.code,
+            name: row.name,
+            department: row.department,
+            siteName: row.siteName,
+            present: row.present,
+            late: row.late,
+            halfDay: row.halfDay,
+            absent: row.absent,
+            missingCheckout: row.missingCheckout,
+            onLeave: row.onLeave,
+            off: row.off,
+            workedMinutes: hoursOf(row.workedMinutes),
+          }))
+        ),
+      ],
+      { type: "text/csv;charset=utf-8" }
+    ),
+    filename: `attendance-summary-${report.month}.csv`,
+  });
 });
 
-// The monthly report: one row per site, with attendance, leave, overtime and
-// the month's payroll cost. The same numbers feed the print view.
-route("get", "/monthly-reports", ["admin", "hr"], (ctx) => {
-  const month = ctx.query.month || demoToday().slice(0, 7);
-  const employees = activeEmployees().filter(
-    (employee) =>
-      (ctx.query.siteId ? employee.siteId === ctx.query.siteId : true) &&
-      (ctx.query.departmentId
-        ? employee.departmentId === ctx.query.departmentId
-        : true) &&
-      (ctx.query.shiftId ? employee.shiftId === ctx.query.shiftId : true)
-  );
-  const payslips = db().payslips.filter((payslip) => payslip.month === month);
-  const rows = (db().sites ?? [])
-    .filter((site) => !ctx.query.siteId || site.id === ctx.query.siteId)
-    .map((site) => {
-      const people = employees.filter((employee) => employee.siteId === site.id);
-      const months = people.map((employee) =>
-        attendanceMonth(employee.id, month)
-      );
-      const total = (key) =>
-        months.reduce((sum, entry) => sum + (entry.summary[key] ?? 0), 0);
-      const attended =
-        total("present") + total("late") + total("missingCheckout") +
-        total("halfDay") * 0.5;
-      const recorded =
-        total("present") + total("late") + total("halfDay") +
-        total("absent") + total("missingCheckout");
-      const ids = new Set(people.map((employee) => employee.id));
-      return {
-        id: site.id,
-        siteId: site.id,
-        siteName: site.name,
-        city: site.city,
-        employees: people.length,
-        expectedDays: total("expectedDays"),
-        presentDays:
-          total("present") + total("late") + total("halfDay") +
-          total("missingCheckout"),
-        lateDays: total("late"),
-        absentDays: total("absent"),
-        onLeaveDays: total("onLeave"),
-        overtimeHours: Math.round(total("overtimeMinutes") / 60),
-        attendanceRate: recorded
-          ? Math.round((attended / recorded) * 10000) / 10000
-          : 0,
-        payrollCost: sumMoney(
-          payslips
-            .filter((payslip) => ids.has(payslip.employeeId))
-            .map((payslip) => payslip.gross ?? 0),
-          db().company.currency
+route("get", "/monthly-reports/sites/export", ["admin", "hr"], (ctx) => {
+  const report = siteAttendanceReport(ctx.query);
+  return csvFile({
+    blob: new Blob(
+      [
+        csvText(
+          [["siteName", "Site"], ["employees", "Employees"]],
+          report.rows.map((row) => ({ siteName: row.siteName, employees: row.employees }))
         ),
-      };
-    });
-  return ok({
-    month,
-    currency: db().company.currency,
-    today: demoToday(),
-    rows: clone(rows),
-    totals: {
-      employees: rows.reduce((sum, row) => sum + row.employees, 0),
-      lateDays: rows.reduce((sum, row) => sum + row.lateDays, 0),
-      absentDays: rows.reduce((sum, row) => sum + row.absentDays, 0),
-      onLeaveDays: rows.reduce((sum, row) => sum + row.onLeaveDays, 0),
-      overtimeHours: rows.reduce((sum, row) => sum + row.overtimeHours, 0),
-      payrollCost: sumMoney(
-        rows.map((row) => row.payrollCost),
-        db().company.currency
-      ),
-    },
+      ],
+      { type: "text/csv;charset=utf-8" }
+    ),
+    filename: `attendance-by-site-${report.month}.csv`,
+  });
+});
+
+route("get", "/monthly-reports/payroll/export", ["admin", "hr"], (ctx) => {
+  const report = payrollReport(ctx.query);
+  return csvFile({
+    blob: new Blob(
+      [
+        csvText(
+          [
+            ["code", "Employee code"],
+            ["name", "Employee"],
+            ["department", "Department"],
+            ["gross", "Gross"],
+            ["deductions", "Deductions"],
+            ["tax", "Tax"],
+            ["net", "Net pay"],
+            ["currency", "Currency"],
+            ["status", "Month status"],
+            ["employeeId", "Employee id"],
+          ],
+          report.rows.map((row) => ({
+            ...row,
+            currency: report.currency,
+            status: report.status,
+          }))
+        ),
+      ],
+      { type: "text/csv;charset=utf-8" }
+    ),
+    filename: `payroll-summary-${report.month}.csv`,
   });
 });
 
@@ -3360,6 +4319,18 @@ export const demoAdapter = async (config) => {
       data: config.data,
       params: config.params,
     });
+    if (data?.__demoStatus) {
+      const { __demoStatus, ...body } = data;
+      return {
+        data: body,
+        status: __demoStatus,
+        statusText: String(__demoStatus),
+        headers: { "content-type": "application/json" },
+        config,
+        request: {},
+      };
+    }
+
     if (data?.__demoFile) {
       return {
         data: data.blob,

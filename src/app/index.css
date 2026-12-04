@@ -844,4 +844,60 @@ html[dir="rtl"] .rtl-mirror {
   :root [data-theme-toggle] {
     display: none;
   }
+
+  /* The monthly report prints from its own route with no shell, so the page
+     itself is the document. A4 portrait fits the widest table. */
+  @page {
+    size: A4 portrait;
+    margin: 14mm 12mm 20mm;
+  }
+
+  @page {
+    @bottom-center {
+      content: "\2066" counter(page) " / " counter(pages) "\2069";
+      font-size: 9pt;
+    }
+  }
+
+  .report-print {
+    color: #000;
+  }
+
+  /* Table is an on-screen scroller; paper must show every column. */
+  .report-print [role="region"] {
+    max-width: none;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .report-print table {
+    min-width: 0;
+    border: 1px solid #000;
+  }
+
+  .report-print thead {
+    position: static;
+    display: table-header-group;
+    background: transparent;
+  }
+
+  .report-print tr {
+    break-inside: avoid;
+  }
+
+  .report-print th,
+  .report-print td {
+    border-bottom: 1px solid #999;
+    padding: 3px 3px;
+    font-size: 10pt;
+  }
+
+  /* A normal-flow footer closes the report after its last row; page numbers
+     repeat through the @page margin box. A fixed footer overlapped the last
+     row or added a blank page to a short report. */
+  .report-print .print-footer {
+    margin-top: 6mm;
+  }
 }

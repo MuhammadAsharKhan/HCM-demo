@@ -6,6 +6,7 @@ import EmployeeAttendanceTab from "@/components/employees/EmployeeAttendanceTab"
 import EmployeeCodeModal from "@/components/employees/EmployeeCodeModal";
 import EmployeeFormModal from "@/components/employees/EmployeeFormModal";
 import EmployeeLeaveTab from "@/components/employees/EmployeeLeaveTab";
+import OnboardingChecklistCard from "@/components/onboarding/OnboardingChecklistCard";
 import EmployeePayrollTab from "@/components/employees/EmployeePayrollTab";
 import EmployeeProfileTab from "@/components/employees/EmployeeProfileTab";
 import SalaryModal from "@/components/employees/SalaryModal";
@@ -30,6 +31,7 @@ const TAB_IDS = {
   attendance: "attendance",
   leave: "leave",
   payroll: "payroll",
+  onboarding: "onboarding",
 };
 
 const TABS = [
@@ -37,6 +39,7 @@ const TABS = [
   { id: TAB_IDS.attendance, label: "Attendance" },
   { id: TAB_IDS.leave, label: "Leave" },
   { id: TAB_IDS.payroll, label: "Payroll" },
+  { id: TAB_IDS.onboarding, label: "Onboarding" },
 ];
 
 const TABS_PREFIX = "employee-360";
@@ -178,6 +181,10 @@ export default function EmployeeDetail() {
             balances={data.leaveBalances}
             recentLeaves={data.recentLeaves}
           />
+        ) : null}
+
+        {tab === TAB_IDS.onboarding ? (
+          <OnboardingChecklistCard employeeId={profile.id} />
         ) : null}
 
         {tab === TAB_IDS.payroll ? (

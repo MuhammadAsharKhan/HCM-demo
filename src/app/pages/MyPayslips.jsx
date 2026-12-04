@@ -9,7 +9,7 @@ import { monthLabel } from "@/lib/time";
 import { tr } from "@/i18n/translate";
 
 export default function MyPayslips() {
-  useDocumentTitle("My payslips");
+  useDocumentTitle(tr("My payslips"));
 
   const { data, loading, error, reload } = useResource(
     () => listMyPayslips(),
@@ -29,6 +29,7 @@ export default function MyPayslips() {
     {
       key: "net",
       header: "Net",
+      mobileLabel: "Net",
       priority: 2,
       className: "whitespace-nowrap text-end tabular-nums",
       render: (payslip) => (
@@ -38,9 +39,10 @@ export default function MyPayslips() {
     {
       key: "gross",
       header: "Gross",
+      mobileLabel: "Gross",
       priority: 2,
       className: "whitespace-nowrap text-end tabular-nums",
-      render: (payslip) => formatMoney(payslip.gross),
+      render: (payslip) => formatMoney(payslip.earnedGross),
     },
     {
       key: "deductions",
@@ -79,12 +81,13 @@ export default function MyPayslips() {
         rows={payslips}
         loading={loading}
         error={error}
-        errorTitle="Your payslips did not load"
+        errorTitle={tr("Your payslips did not load")}
         onRetry={reload}
         empty={{
-          title: "No payslips yet",
-          description:
-            "A payslip appears here after the Admin finalizes the month it belongs to.",
+          title: tr("No payslips yet"),
+          description: tr(
+            "A payslip appears here after the Admin finalizes the month it belongs to."
+          ),
         }}
       />
     </div>

@@ -279,11 +279,43 @@ export default function AttendanceBoard() {
       },
     },
     {
+      key: "shift",
+      header: "Shift",
+      priority: 2,
+      className: "whitespace-nowrap",
+      render: (row) =>
+        row.shiftName ? (
+          <span className="text-sm">
+            {row.shiftName === "Company default" ? tr("Company default") : row.shiftName}
+            {row.expectedStart ? (
+              <span className="block text-xs tabular-nums text-muted">
+                {row.expectedStart}–{row.expectedEnd}
+                {row.crossesMidnight ? " (+1)" : ""}
+              </span>
+            ) : null}
+          </span>
+        ) : (
+          <span className="text-muted">-</span>
+        ),
+    },
+    {
       key: "hours",
       header: "Hours",
       priority: 1,
       className: "whitespace-nowrap tabular-nums",
       render: (row) => formatHours(row.workedMinutes),
+    },
+    {
+      key: "overtime",
+      header: "Overtime hours",
+      priority: 3,
+      className: "whitespace-nowrap tabular-nums",
+      render: (row) =>
+        row.displayOvertimeMinutes > 0 ? (
+          <span className="text-sm">{formatHours(row.displayOvertimeMinutes)}</span>
+        ) : (
+          <span className="text-muted">-</span>
+        ),
     },
   ];
 

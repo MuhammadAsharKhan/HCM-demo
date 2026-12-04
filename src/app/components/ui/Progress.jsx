@@ -19,8 +19,10 @@ export default function Progress({
           {label ? (
             <span className="text-[12.5px] font-medium text-text">{label}</span>
           ) : null}
+          {/* A "2/6" hint reverses in an Arabic context unless it is its own
+              directional run, so the hint is isolated rather than plain. */}
           {hint ? (
-            <span className="text-[12.5px] tabular-nums text-muted">{hint}</span>
+            <bdi className="text-[12.5px] tabular-nums text-muted">{hint}</bdi>
           ) : null}
         </div>
       ) : null}

@@ -103,7 +103,14 @@ function PhoneCard({
                   {facts.slice(0, 3).map((column, index) => (
                     <span key={column.key} className="flex items-center gap-1.5">
                       {index > 0 ? <span aria-hidden="true">·</span> : null}
-                      <span className="min-w-0">{cellValue(column, row)}</span>
+                      <span className="min-w-0">
+                        {/* Two bare numbers say nothing; a column can name
+                            itself on the phone card. */}
+                        {column.mobileLabel ? (
+                          <span className="me-1">{tr(column.mobileLabel)}</span>
+                        ) : null}
+                        {cellValue(column, row)}
+                      </span>
                     </span>
                   ))}
                 </div>

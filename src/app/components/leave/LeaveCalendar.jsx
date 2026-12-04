@@ -6,6 +6,7 @@ import { getLeaveCalendar } from "@/api/leave.api";
 import { useResource } from "@/hooks/useResource";
 import { addDays, dayOfMonth, deviceMonth, deviceToday, leadingBlanks, monthLabel, weekdayInitials, weekdayNarrow } from "@/lib/time";
 import { tr } from "@/i18n/translate";
+import { leaveTypeLabel } from "@/lib/leaveTypes";
 
 const shiftMonth = (month, offset) => {
   const [year, number] = month.split("-").map(Number);
@@ -108,7 +109,10 @@ export default function LeaveCalendar({
                   <div className="mt-1 space-y-1">
                     {(byDate.get(date) || []).slice(0, 3).map((entry, entryIndex) => {
                       const name = entry.employeeName || entry.employeeCode || tr("Employee");
-                      const label = entry.label || tr("Away");
+                      // The API sends the stored type name; a seeded type needs
+                      // its Arabic label here too, and the title reuses it.
+                      const label =
+                        leaveTypeLabel(entry.leaveTypeCode, entry.label) || tr("Away");
                       return (
                         <div
                           key={`${entry.employeeId}-${entryIndex}`}

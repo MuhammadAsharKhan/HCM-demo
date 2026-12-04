@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import FaceEnrolModal from "@/components/attendance/FaceEnrolModal";
+import EmployeeDocumentsCard from "@/components/employees/EmployeeDocumentsCard";
+import OnboardingChecklistCard from "@/components/onboarding/OnboardingChecklistCard";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -297,6 +299,15 @@ export default function MyProfile() {
           <Button type="submit" loading={saving} disabled={loading}> {tr("Save changes")} </Button>
         </form>
       </Card>
+
+      <EmployeeDocumentsCard
+        employeeId={employee?.id}
+        includeReference={false}
+      />
+
+      {employee?.id ? (
+        <OnboardingChecklistCard employeeId={employee.id} readOnly />
+      ) : null}
 
       <Card className="p-6">
         <ThemeAppearance />

@@ -382,7 +382,7 @@ test("the payslip PDF opens, carries the watermark and the real amounts", () => 
   assert.ok(pdf.includes(moneyDisplay(payslip.netPay, "USD")));
   assert.ok(pdf.includes(moneyDisplay(payslip.gross, "USD")));
   assert.ok(pdf.includes(payslip.snapshot.employeeName));
-  assert.ok(pdf.includes("Employee: EMP-05"));
+  assert.ok(pdf.includes("Employee: EMP-0005"));
   assert.ok(pdf.trimEnd().endsWith("%%EOF"));
   assert.equal(
     english.filename,

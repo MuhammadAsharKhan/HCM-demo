@@ -180,11 +180,12 @@ const routes = {
     "/dashboard", "/employees", "/attendance", "/leave/requests", "/payroll",
     "/announcements", "/meetings", "/admin/organization", "/admin/users",
     "/admin/payroll-rules", "/me/attendance", "/me/payslips", "/me/profile", "/admin/audit",
+    "/expiring", "/roster", "/monthly-reports", "/monthly-reports/print",
   ],
   hr: [
     "/dashboard", "/employees", "/attendance", "/leave/requests", "/payroll",
     "/announcements", "/meetings", "/me/attendance", "/me/leave", "/me/payslips",
-    "/me/profile",
+    "/me/profile", "/expiring", "/roster", "/monthly-reports",
   ],
   employee: [
     "/dashboard", "/announcements", "/meetings", "/me/attendance", "/me/leave",

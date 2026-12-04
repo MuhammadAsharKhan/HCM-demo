@@ -45,6 +45,8 @@ const emptyForm = () => ({
   designationId: "",
   siteId: "",
   joinDate: "",
+  contractEndDate: "",
+  probationEndDate: "",
   basicSalary: "",
   gender: "",
   phone: "",
@@ -69,6 +71,8 @@ const formFromEmployee = (employee) => ({
   designationId: employee.designationId || "",
   siteId: employee.siteId || "",
   joinDate: employee.joinDate || "",
+  contractEndDate: employee.contractEndDate || "",
+  probationEndDate: employee.probationEndDate || "",
   basicSalary: String(employee.basicSalary ?? ""),
   gender: employee.gender || "",
   phone: employee.phone || "",
@@ -112,6 +116,12 @@ const validate = (form, mode) => {
   }
   if (form.exitDate && form.joinDate && form.exitDate < form.joinDate) {
     errors.exitDate = "Exit date is before the join date";
+  }
+  if (form.contractEndDate && !isBusinessDate(form.contractEndDate)) {
+    errors.contractEndDate = "Enter the date as YYYY-MM-DD";
+  }
+  if (form.probationEndDate && !isBusinessDate(form.probationEndDate)) {
+    errors.probationEndDate = "Enter the date as YYYY-MM-DD";
   }
 
   if (mode === "create") {
@@ -206,6 +216,8 @@ export default function EmployeeFormModal({
       designationId: form.designationId || null,
       siteId: form.siteId || null,
       joinDate: form.joinDate,
+      contractEndDate: form.contractEndDate || null,
+      probationEndDate: form.probationEndDate || null,
       gender: form.gender || undefined,
       phone: form.phone.trim(),
       address: form.address.trim(),
@@ -370,6 +382,23 @@ export default function EmployeeFormModal({
               hint="Leave empty while the employee is still with the company."
             />
           )}
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <DateInput
+            label={tr("Contract end date (optional)")}
+            value={form.contractEndDate}
+            onChange={update("contractEndDate")}
+            error={fieldErrors.contractEndDate}
+            hint={tr("Feeds the expiry reminders and the Expiring soon list.")}
+          />
+          <DateInput
+            label={tr("Probation end date (optional)")}
+            value={form.probationEndDate}
+            onChange={update("probationEndDate")}
+            error={fieldErrors.probationEndDate}
+            hint={tr("Feeds the expiry reminders and the Expiring soon list.")}
+          />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">

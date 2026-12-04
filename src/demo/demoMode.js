@@ -192,7 +192,7 @@ export const demoRoleEmails = (region = readDemoRegion()) => {
 
 export const DEMO_STORAGE_KEY = "demo:hcm.v1";
 export const DEMO_SESSION_KEY = "demo:session";
-export const DEMO_SCHEMA_VERSION = 3;
+export const DEMO_SCHEMA_VERSION = 5;
 
 // Money starts in USD in both regions. The region still chooses the company,
 // people, weekend and the rest of the sample data; it no longer chooses money.

@@ -3,10 +3,12 @@ import { CalendarCheck, Clock, UserCheck, Users } from "lucide-react";
 import { BarChartBox, LineChartBox } from "@/components/charts/ChartBoxes";
 import AttendanceWeekCard from "@/components/dashboard/AttendanceWeekCard";
 import ApprovalsCard from "@/components/dashboard/ApprovalsCard";
+import ExpiryCard from "@/components/dashboard/ExpiryCard";
 import KpiCard from "@/components/dashboard/KpiCard";
 import RecentEmployeesCard from "@/components/dashboard/RecentEmployeesCard";
 import SiteTodayCard from "@/components/dashboard/SiteTodayCard";
 import DataTable from "@/components/data/DataTable";
+import Card from "@/components/ui/Card";
 import PageSection from "@/components/ui/PageSection";
 import { formatDate, formatRatio } from "@/lib/format";
 import { leaveTypeLabel } from "@/lib/leaveTypes";
@@ -177,6 +179,23 @@ export default function HrDashboard({
       />
 
       <SiteTodayCard rows={data?.siteToday || []} loading={loading} />
+
+      <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <div>
+          <p className="text-sm font-medium">{tr("Onboarding in progress")}</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums">
+            {data?.onboardingInProgress ?? 0}
+          </p>
+        </div>
+        <Link
+          to="/employees?onboarding=incomplete"
+          className="inline-flex min-h-11 items-center text-[13.5px] font-semibold text-link no-underline hover:underline"
+        >
+          {tr("Review onboarding")}
+        </Link>
+      </Card>
+
+      <ExpiryCard expiry={data?.expiry} loading={loading} />
 
       <section className="space-y-4 pt-4" aria-labelledby="team-analytics">
         <div>
