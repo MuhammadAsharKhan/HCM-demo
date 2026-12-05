@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 import { demoRoleEmails, readDemoRegion } from "../src/demo/demoMode.js";
+import { demoToday } from "../src/demo/clock.js";
 import {
   demoHasRoute,
   handleDemoRequest,
@@ -152,8 +153,10 @@ test("role permissions match the real app", async () => {
   assert.equal(await statusOf(() => call("get", "/employees")), 403);
   assert.equal(await statusOf(() => call("get", "/payroll/runs")), 403);
   assert.equal(await statusOf(() => call("get", "/audit")), 403);
+  // The demo day is the newest seeded working day, not the wall clock, so it
+  // can fall in an earlier month when the seed ends on a weekend or holiday.
   const today = await dataOf("get", "/attendance/today");
-  assert.equal(today.date.slice(0, 7), new Date().toISOString().slice(0, 7));
+  assert.equal(today.date.slice(0, 7), demoToday().slice(0, 7));
 
   await signIn("hr");
   assert.equal(await statusOf(() => call("get", "/dashboard/admin")), 403);
@@ -218,7 +221,7 @@ test("approving leave and checking in persist too", async () => {
   await signIn("employee");
   const db = getDemoDb();
   const employeeId = db.users.find((user) => user.role === "employee").employeeId;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = demoToday();
   db.attendance = db.attendance.filter(
     (record) => !(record.employeeId === employeeId && record.date === today)
   );
