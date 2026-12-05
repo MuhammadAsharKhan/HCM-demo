@@ -260,11 +260,15 @@ export default function AdminDashboard({
       <ExpiryCard expiry={data?.expiry} loading={loading} />
 
       <section className="space-y-5 pt-5" aria-labelledby="company-analytics">
-        <div className="relative overflow-hidden rounded-card bg-hero-gradient px-4 py-5 text-on-ink sm:px-6 sm:py-6">
+        <div className="relative rounded-card bg-hero-gradient px-4 py-5 text-on-ink sm:px-6 sm:py-6">
+          {/* The glow is clipped to the card, not the card's children: the date
+              picker panel opens below its field and must not be cut off. */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -end-16 -top-24 h-64 w-64 rounded-full bg-primary/25 blur-[90px]"
-          />
+            className="pointer-events-none absolute inset-0 overflow-hidden rounded-card"
+          >
+            <div className="absolute -end-16 -top-24 h-64 w-64 rounded-full bg-primary/25 blur-[90px]" />
+          </div>
 
           <div className="relative flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
             <div className="max-w-[620px]">

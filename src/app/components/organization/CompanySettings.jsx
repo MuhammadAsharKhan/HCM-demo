@@ -301,7 +301,8 @@ export default function CompanySettings() {
   };
 
   return (
-    <form className="space-y-6" onSubmit={handleSubmit} noValidate>
+    <>
+      <form className="space-y-6" onSubmit={handleSubmit} noValidate>
       <Card className="p-6">
         <h2 className="text-base font-semibold tracking-tight">{tr("Company")}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -620,24 +621,30 @@ export default function CompanySettings() {
         )}
       </Card>
 
-      <AiAssistantCard />
+        {/* This button saves the company fields above only. The data and
+            security panel below has its own save scope, so the form ends here
+            and the two buttons never look like one action. */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <FormError>{formError}</FormError>
+          <Button type="submit" loading={saving} className="sm:ms-auto"> {tr("Save changes")} </Button>
+        </div>
+      </form>
 
-      <DataAndSecurityPanel
-        settings={settings}
-        onUpdated={(nextSettings) => {
-          setData((previous) => ({
-            ...previous,
-            settings: { ...previous.settings, ...nextSettings },
-          }));
-          setForm(null);
-          window.dispatchEvent(new Event("company:changed"));
-        }}
-      />
+      <div className="mt-6 space-y-6">
+        <AiAssistantCard />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <FormError>{formError}</FormError>
-        <Button type="submit" loading={saving} className="sm:ms-auto"> {tr("Save changes")} </Button>
+        <DataAndSecurityPanel
+          settings={settings}
+          onUpdated={(nextSettings) => {
+            setData((previous) => ({
+              ...previous,
+              settings: { ...previous.settings, ...nextSettings },
+            }));
+            setForm(null);
+            window.dispatchEvent(new Event("company:changed"));
+          }}
+        />
       </div>
-    </form>
+    </>
   );
 }

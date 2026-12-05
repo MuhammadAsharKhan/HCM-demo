@@ -1,9 +1,9 @@
 {
-  "mainPath": ".sync-tmp/main",
-  "mainCommit": "e6b8ae329ade0069e5f60b6b4b181641127c8445",
-  "syncedAt": "2026-12-04T21:42:52.750Z",
+  "mainPath": "../HCM",
+  "mainCommit": "7ca258f84d6a5a098cbe16a803c442a1bd73066f",
+  "syncedAt": "2026-12-05T14:00:01.889Z",
   "fileCount": 299,
-  "hash": "5bc53843df5d2b6d5b5ec5f60b983820407f658716d4ce44ab7327697a724938",
+  "hash": "bae012993a9005fde2f90b30730f0b8b574f621826135c7e4769f6d1b8624140",
   "wiring": {
     "patches": 75,
     "files": [
