@@ -61,6 +61,7 @@ export function ThemeSegmented({ label = "Theme", className }) {
       value={preference}
       onChange={setTheme}
       options={OPTIONS}
+      fill
       className={className}
     />
   );
